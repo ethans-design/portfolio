@@ -68,6 +68,10 @@ h1, h2 { color: var(--white); text-transform: lowercase; line-height: 1.05; }
 .cutouts figure:hover img { transform: translateY(-3px); border-color: var(--gold); }
 .cutouts figcaption { font-weight: 800; font-size: 0.9rem; color: var(--white); text-transform: lowercase; }
 
+.piece-video { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.piece-video video { width: 100%; border-radius: 14px; background: #000; display: block; }
+.piece-video figcaption { font-weight: 800; font-size: 0.9rem; color: var(--white); text-transform: lowercase; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
