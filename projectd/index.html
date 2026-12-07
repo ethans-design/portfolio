@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProjectD | Ethan Saunders</title>
+  <meta name="theme-color" content="#0b0907">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0907; color: #e8d7b5; overflow: hidden;
+      font: 15px/1.4 "Nunito", system-ui, sans-serif; }
+    #stage { position: fixed; inset: 0 0 44px 0; display: flex; align-items: center; justify-content: center; }
+    #frame { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc((100vh - 44px) * 16 / 9)); }
+    #unity-canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; }
+    #cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 14px; background: rgba(8, 6, 4, .86); cursor: pointer; text-align: center; }
+    #cover h1 { margin: 0; font-size: clamp(28px, 5vw, 56px); letter-spacing: .08em; color: #f2c879; }
+    #cover p { margin: 0; color: #bfae8c; }
+    #bar { width: min(320px, 60%); height: 6px; background: #2a2219; border-radius: 3px; overflow: hidden; }
+    #fill { width: 0; height: 100%; background: #f2a33c; transition: width .2s; }
+    #start { display: none; padding: 10px 26px; border: 2px solid #f2c879; color: #f2c879; border-radius: 4px;
+      font-weight: 800; letter-spacing: .1em; }
+    #footer { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center;
+      gap: 18px; padding: 0 16px; font-size: 13px; color: #9c8c6e; white-space: nowrap; overflow-x: auto; }
+    #footer a, #footer button { color: #e8d7b5; background: none; border: 1px solid #4a3d2c; border-radius: 4px;
+      padding: 4px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+    #footer .keys { flex: 1; }
+    b { color: #e8d7b5; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="cover">
+        <h1>ProjectD</h1>
+        <div id="bar"><div id="fill"></div></div>
+        <p id="status">Loading...</p>
+        <div id="start">CLICK TO PLAY</div>
+        <p style="font-size:13px">Keyboard or controller. Press any button on a controller once so the browser sees it.</p>
+      </div>
+    </div>
+  </div>
+  <div id="footer">
+    <a href="/">&larr; ethanlabs.co</a>
+    <span class="keys"><b>A/D</b> move &nbsp; <b>Space</b> jump &nbsp; <b>J</b> attack &nbsp; <b>K</b> parry &nbsp;
+      <b>Shift</b> dash &nbsp; <b>Q</b> lantern &nbsp; <b>F</b> flame lash &nbsp; <b>E</b> warp &nbsp; <b>R</b> rekindle &nbsp;
+      <b>Esc</b> pause (rebind keys there)</span>
+    <button id="fullscreen" type="button">Fullscreen</button>
+  </div>
+  <script src="Build/ProjectD_Web.loader.js"></script>
+  <script>
+    var canvas = document.getElementById("unity-canvas");
+    var cover = document.getElementById("cover");
+    var instance = null;
+
+    createUnityInstance(canvas, {
+      dataUrl: "Build/ProjectD_Web.data.unityweb",
+      frameworkUrl: "Build/ProjectD_Web.framework.js.unityweb",
+      codeUrl: "Build/ProjectD_Web.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "ProjectD",
+      productVersion: "1.0",
+    }, function (progress) {
+      document.getElementById("fill").style.width = Math.round(progress * 100) + "%";
+    }).then(function (unityInstance) {
+      instance = unityInstance;
+      document.getElementById("bar").style.display = "none";
+      document.getElementById("status").style.display = "none";
+      document.getElementById("start").style.display = "block";
+    }).catch(function (message) {
+      document.getElementById("status").textContent = "The game could not start: " + message;
+    });
+
+    // The first click starts sound (browsers require it) and gives the game the keyboard.
+    cover.addEventListener("click", function () {
+      if (!instance) return;
+      cover.style.display = "none";
+      canvas.focus();
+    });
+    canvas.addEventListener("click", function () { canvas.focus(); });
+    document.getElementById("fullscreen").addEventListener("click", function () {
+      if (instance) instance.SetFullscreen(1);
+      canvas.focus();
+    });
+  </script>
+</body>
+</html>
