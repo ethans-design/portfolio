@@ -1,5 +1,5 @@
 // Smooth scrolling for nav links + focus target section
-document.querySelectorAll('.nav-link').forEach(link => {
+document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
   link.addEventListener('click', (e) => {
     e.preventDefault();
 
