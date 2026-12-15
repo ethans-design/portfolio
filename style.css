@@ -173,8 +173,7 @@ h1 {
   margin-left: 4px;
 }
 
-.nav-cta,
-.btn {
+.nav-cta {
   font-weight: 800;
   text-decoration: none;
   text-transform: lowercase;
@@ -190,29 +189,9 @@ h1 {
   margin-top: -5px;
 }
 
-.nav-cta:hover,
-.btn:hover,
-.btn--solid {
+.nav-cta:hover {
   background: var(--gold);
   color: #102019;
-}
-
-.btn--solid:hover {
-  background: transparent;
-  color: var(--gold);
-}
-
-.about-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.btn {
-  display: inline-block;
-  font-size: 1rem;
-  padding: 8px 20px;
 }
 
 /* Content */
