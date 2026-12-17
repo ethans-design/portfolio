@@ -216,6 +216,35 @@
   });
   const total = s0;
 
+  // One continuous ombre down the whole runway, teal to gold like the header:
+  // each section's shade sits at its middle and blends smoothly into the next,
+  // so a strip is the same colour far away as it is up close.
+  const shades = { about: '#0b2e3a', tools: '#174a50', games: '#2f6f73', designs: '#8c8c62', hardgoods: '#c9a96a', skills: '#f0c27a' };
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const stops = sections.map(sec => {
+    const a = sec.rows[0].start, b = sec.rows[sec.rows.length - 1].start + sec.rows[sec.rows.length - 1].depth;
+    return { at: (a + b) / 2, rgb: hex(shades[sec.id] || '#2f6f73') };
+  }).sort((x, y) => x.at - y.at);
+  const colorAt = pos => {
+    if (pos <= stops[0].at) return stops[0].rgb;
+    for (let i = 1; i < stops.length; i++) {
+      if (pos <= stops[i].at) {
+        const t = (pos - stops[i - 1].at) / (stops[i].at - stops[i - 1].at);
+        const e = t * t * (3 - 2 * t);
+        return stops[i - 1].rgb.map((v, k) => Math.round(v + (stops[i].rgb[k] - v) * e));
+      }
+    }
+    return stops[stops.length - 1].rgb;
+  };
+  const css = c => `rgb(${c.join(',')})`;
+  rows.forEach(r => {
+    const near = colorAt(r.start), far = colorAt(r.start + r.depth), mid = colorAt(r.start + r.depth / 2);
+    r.el.style.setProperty('--row', css(mid));
+    r.el.style.setProperty('--row-bg', `linear-gradient(to top, ${css(near)}, ${css(far)})`);
+    const lum = (0.299 * mid[0] + 0.587 * mid[1] + 0.114 * mid[2]) / 255;
+    r.el.style.setProperty('--row-ink', lum > 0.5 ? '#102019' : '#fff');
+  });
+
   // Section index (bottom left)
   const indexItems = sections.map((s, i) => {
     const li = el('li', '', indexList);
@@ -298,8 +327,7 @@
       r.phi = phi; r.fwd = fwd; r.vis = visible;
       r.el.style.visibility = visible ? '' : 'hidden';
       if (visible) {
-        // far strips sink into the dark; standing objects fade as the camera reaches them
-        r.el.style.setProperty('--fog', Math.min(0.75, up / 2600 + Math.max(0, fwd - 2600) / 3000).toFixed(3));
+        // standing objects fade as the camera reaches them
         if (r.stand) r.el.style.setProperty('--near', Math.max(0, Math.min(1, (fwd + 60) / 260)).toFixed(3));
         r.el.style.transform = `translate3d(0, ${(camH - up).toFixed(1)}px, ${(-fwd).toFixed(1)}px) rotateX(${(90 - phi * 180 / Math.PI).toFixed(2)}deg)`;
       }
@@ -373,7 +401,7 @@
   const settling = () => tags.some(tg => Math.abs((tg.want ? 1 : 0) - tg.show) > 0.02);
   const tick = () => {
     const diff = target - cam;
-    cam += diff * 0.12;
+    cam += diff * 0.09;
     if (Math.abs(diff) < 0.00005) cam = target;
     render();
     if (cam !== target || settling()) requestAnimationFrame(tick);

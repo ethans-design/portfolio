@@ -757,7 +757,7 @@ section + section {
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
     linear-gradient(0deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
-    var(--row);
+    var(--row-bg, var(--row));
   box-shadow: inset 3px 0 0 rgba(242, 200, 121, 0.75), inset -3px 0 0 rgba(242, 200, 121, 0.75);
   color: var(--row-ink);
   outline: 1px solid var(--row); /* hides hairline seams between strips */
@@ -768,14 +768,8 @@ section + section {
   transform-style: preserve-3d;
 }
 
-.fly-row[data-section="tools"] { --row: #174a50; }
-.fly-row[data-section="games"] { --row: #2f6f73; }
-.fly-row[data-section="designs"] { --row: #8c8c62; }
-.fly-row[data-section="hardgoods"] { --row: #c9a96a; --row-ink: #102019; }
-.fly-row[data-section="skills"] { --row: #f0c27a; --row-ink: #102019; }
-
-/* Each strip has a thick edge on both sides so the runway reads as a solid slab,
-   and darkens with distance (--fog, set in JS) */
+/* Each strip has a thick edge on both sides so the runway reads as a solid slab.
+   Strip colours come from one continuous ombre set in JS (--row, --row-bg, --row-ink). */
 .fly-rail {
   position: absolute;
   top: 0;
@@ -795,16 +789,6 @@ section + section {
   right: 0;
   transform-origin: 100% 50%;
   transform: rotateY(-90deg);
-}
-
-.fly-row::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--fly-ink);
-  opacity: var(--fog, 0);
-  pointer-events: none;
-  transform: translateZ(1px);
 }
 
 .fly-tick {
