@@ -337,20 +337,9 @@ section + section {
   transition: transform 0.4s;
 }
 
-/* Website screenshots and designs sit in a light gold frame (the header ombre's horizon) that thickens on hover */
+/* Website screenshots and designs fill their card edge to edge */
 .project-media--site {
-  background: var(--sky-horizon);
-}
-
-.project-media--site img {
-  padding: 2px;
-  border-radius: 4px;
-  transition: transform 0.4s, padding 0.25s;
-}
-
-.project-card:hover .project-media--site img {
-  transform: none;
-  padding: 5px;
+  background: #0b1712;
 }
 
 /* Background-removed product shots sit whole on the light gold from the header ombre */
@@ -654,7 +643,7 @@ section + section {
 .fly {
   position: relative;
   height: 900vh; /* set from the runway's length in JS */
-  --fly-ink: #07110d;
+  --fly-ink: var(--bg); /* same as the page, so the map and the page meet with no seam */
   --fly-line: rgba(242, 200, 121, 0.55);
 }
 
@@ -667,8 +656,19 @@ section + section {
   perspective: 900px;
   perspective-origin: 50% 50%;
   background:
-    radial-gradient(ellipse 50% 40% at 50% 30%, rgba(47, 111, 115, 0.22), transparent 70%),
     var(--fly-ink);
+}
+
+/* soft fade at the top so the map runs straight on from the mountains */
+.fly-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(var(--fly-ink), transparent);
+  pointer-events: none;
 }
 
 /* subtle grid of dots behind everything */
@@ -678,12 +678,14 @@ section + section {
   inset: 0;
   background-image: radial-gradient(rgba(242, 200, 121, 0.16) 1px, transparent 1.2px);
   background-size: 34px 34px;
+  opacity: var(--deco, 1);
   mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 25%, #000 75%);
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 25%, #000 75%);
 }
 
 .fly-orbits,
 .fly-lines {
+  opacity: var(--deco, 1);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -704,6 +706,7 @@ section + section {
 }
 
 .fly-poly {
+  opacity: var(--deco, 1);
   position: absolute;
   left: 3%;
   top: 46%;
@@ -763,8 +766,7 @@ section + section {
   outline: 1px solid var(--row); /* hides hairline seams between strips */
 }
 
-.fly-row--stand,
-.fly-row--end {
+.fly-row--stand {
   transform-style: preserve-3d;
 }
 
@@ -844,9 +846,15 @@ section + section {
   50% { transform: translateY(6px); }
 }
 
-/* Finish line under the end sign */
-.fly-row--end {
-  border-top: 6px solid var(--gold);
+/* Outro: no grid or gold edges, just the colour fading into the page colour to land on */
+.fly-row.fly-row--outro {
+  box-shadow: none;
+  background: var(--row-bg, var(--row));
+  outline: 0;
+}
+
+.fly-row--outro .fly-rail {
+  display: none;
 }
 
 /* Section title painted on the runway */
@@ -926,7 +934,7 @@ section + section {
 .fly-card-media {
   flex: 1;
   min-height: 0;
-  background: var(--sky-horizon);
+  background: #0b1712;
 }
 
 .fly-card-media img {
@@ -934,13 +942,10 @@ section + section {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  padding: 2px;
-  border-radius: 4px;
-  transition: padding 0.25s;
 }
 
-.fly-card:hover .fly-card-media img {
-  padding: 5px;
+.fly-card--cutout .fly-card-media {
+  background: var(--sky-horizon);
 }
 
 .fly-card-name {
@@ -1050,47 +1055,6 @@ section + section {
   background: radial-gradient(closest-side, rgba(16, 32, 25, 0.45), transparent);
 }
 
-.fly-end {
-  left: 50%;
-  bottom: 120px;
-  width: 640px;
-  margin-left: -320px;
-  padding: 34px 30px 38px;
-  text-align: center;
-  background: #102019;
-  border: 2px solid var(--gold);
-  border-radius: 14px;
-  color: #fff;
-}
-
-.fly-end h2 {
-  font-weight: 900;
-  font-size: 72px;
-  line-height: 1;
-  margin: 12px 0 22px;
-  text-transform: lowercase;
-}
-
-.fly-end .fly-row-num {
-  color: var(--gold);
-}
-
-.fly-down {
-  display: inline-block;
-  font-weight: 800;
-  font-size: 22px;
-  color: var(--gold);
-  text-decoration: none;
-  border: 2px solid var(--gold);
-  border-radius: 999px;
-  padding: 8px 22px;
-}
-
-.fly-down:hover {
-  background: var(--gold);
-  color: #102019;
-}
-
 .fly-anchor {
   position: absolute;
   top: 50%;
@@ -1166,8 +1130,9 @@ section + section {
   color: var(--gold);
 }
 
-/* HUD: section index, readout, progress and skip */
+/* HUD: section index and skip */
 .fly-hud {
+  opacity: var(--deco, 1);
   position: absolute;
   left: 0;
   right: 0;
@@ -1177,7 +1142,7 @@ section + section {
   align-items: flex-end;
   gap: 22px;
   padding: 0 32px 22px;
-  background: linear-gradient(transparent, rgba(7, 17, 13, 0.7) 70%);
+  background: linear-gradient(transparent, rgba(16, 32, 25, 0.7) 70%);
   padding-top: 40px;
 }
 
@@ -1222,31 +1187,8 @@ section + section {
   opacity: 0.8;
 }
 
-.fly-readout {
-  font: 600 11px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  white-space: nowrap;
-  padding-bottom: 4px;
-}
-
-.fly-bar {
-  flex: 1;
-  height: 2px;
-  margin-bottom: 8px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.fly-bar span {
-  display: block;
-  height: 100%;
-  background: var(--gold);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
 .fly-skip {
+  margin-left: auto;
   font-weight: 800;
   color: var(--gold);
   text-decoration: none;
@@ -1263,7 +1205,6 @@ section + section {
     padding: 30px 16px 16px;
   }
 
-  .fly-readout,
   .fly-poly {
     display: none;
   }
