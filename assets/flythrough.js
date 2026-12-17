@@ -1,6 +1,9 @@
-// Site flythrough: the section is tall, its stage sticks to the screen, and
-// scrolling moves a camera forward through panels placed along a 3D path:
-// a title, about me, every project card on the page, skills, then the end.
+// Site flythrough: the homepage laid out on a long 3D runway.
+// The section is tall and its stage sticks to the screen. Scrolling moves the
+// camera along the runway; the runway bends up into a wall in the distance.
+// Each project sits on the runway (hardgoods stand up on it), and its
+// description floats at the side of the screen, tied to it by a thin line.
+// Built from the cards on the page, so it stays in sync with them.
 // Skipped for people who ask for reduced motion; the normal page is below it.
 (() => {
   const fly = document.getElementById('fly');
@@ -9,159 +12,352 @@
   if (!CSS.supports('transform-style', 'preserve-3d')) return;
 
   const stage = fly.querySelector('.fly-stage');
-  const world = fly.querySelector('.fly-world');
-  const label = fly.querySelector('.fly-label');
+  const floor = fly.querySelector('.fly-floor');
+  const labelsBox = fly.querySelector('.fly-labels');
+  const lines = fly.querySelector('.fly-lines');
+  const indexList = fly.querySelector('.fly-index');
   const bar = fly.querySelector('.fly-bar span');
-  const skillsPanel = world.querySelector('.fly-skills');
+  const readout = fly.querySelector('.fly-readout');
+  const orbits = fly.querySelector('.fly-orbits');
+  const poly = fly.querySelector('.fly-poly');
+  const NS = 'http://www.w3.org/2000/svg';
 
-  // One panel per project card, built from the cards themselves so they never drift apart
-  document.querySelectorAll('.project-card').forEach(card => {
+  const el = (tag, cls, parent, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const pad = n => String(n).padStart(2, '0');
+
+  // ---------- Content, read from the page ----------
+  const sections = [];
+  const sectionOf = {};
+  const addSection = (id, name) => {
+    const s = { id, name, rows: [] };
+    sections.push(s);
+    sectionOf[id] = s;
+    return s;
+  };
+
+  const aboutText = document.querySelector('.about-text p')?.textContent.trim() || '';
+  addSection('about', 'about me');
+
+  const cards = [...document.querySelectorAll('.project-card')].map(card => {
     const link = card.querySelector('.project-link');
-    const img = card.querySelector('.project-media img');
-    const title = card.querySelector('h3')?.textContent.trim() || '';
-    const tag = card.querySelector('.project-tag')?.textContent.trim() || '';
-    const cutout = !!card.querySelector('.project-media--cutout');
+    return {
+      link,
+      cat: card.dataset.category,
+      title: card.querySelector('h3')?.textContent.trim() || '',
+      desc: card.querySelector('.project-body p')?.textContent.trim() || '',
+      img: card.querySelector('.project-media img')?.getAttribute('src'),
+      cutout: !!card.querySelector('.project-media--cutout'),
+      href: link.tagName === 'A' ? link.getAttribute('href') : null
+    };
+  });
+  cards.forEach(c => { if (!sectionOf[c.cat]) addSection(c.cat, c.cat); });
+  const skills = [...document.querySelectorAll('.skills-list li')].map(li => li.textContent.split('—')[0].trim());
+  addSection('skills', 'skills');
 
-    const item = document.createElement('a');
-    item.className = 'fly-item fly-project' + (cutout ? ' fly-project--cutout' : '');
-    item.tabIndex = -1;
-    item.dataset.label = title;
-    if (link.tagName === 'A') {
-      item.href = link.getAttribute('href');
-    } else {
-      // image-only projects open in the lightbox, same as their card
-      item.href = '#projects';
-      item.addEventListener('click', e => { e.preventDefault(); link.click(); });
+  // ---------- Runway layout ----------
+  // The runway is a chain of flat strips ("rows"). Each row has a depth in px,
+  // belongs to a section, and holds whatever sits on it.
+  const rows = [];
+  const tags = [];              // things with a side description
+  let count = 0;
+
+  const makeRow = (section, depth, cls = '') => {
+    const row = el('div', 'fly-row ' + cls, floor);
+    row.dataset.section = section.id;
+    row.style.height = depth + 'px';
+    const r = { el: row, depth, section };
+    rows.push(r);
+    section.rows.push(r);
+    return r;
+  };
+
+  const goTo = c => {
+    if (c.href) location.href = c.href;
+    else c.link.click();                  // project can opens its lightbox
+  };
+
+  const shortPath = href => href.replace(/index\.html(#.*)?$/, '$1').replace(/\.html$/, '');
+
+  const makeTag = (r, anchorParent, side, data) => {
+    count++;
+    const anchor = el('span', 'fly-anchor fly-anchor--' + side, anchorParent);
+    const label = el('a', 'fly-label fly-label--' + side, labelsBox);
+    label.href = data.href;
+    label.tabIndex = -1;
+    if (data.onClick) label.addEventListener('click', e => { e.preventDefault(); data.onClick(); });
+    el('span', 'fly-label-meta', label, `${pad(count)} / ${data.meta}`);
+    el('span', 'fly-label-title', label, data.title);
+    if (data.desc) el('span', 'fly-label-desc', label, data.desc);
+    if (data.path) el('span', 'fly-label-path', label, data.path);
+    const path = document.createElementNS(NS, 'path');
+    lines.appendChild(path);
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('r', 2.5);
+    lines.appendChild(dot);
+    tags.push({ anchor, label, side, row: r, path, dot, y: 0, show: 0 });
+  };
+
+  const sectionTitle = (s, i, sub) => {
+    const r = makeRow(s, 240, 'fly-row--title');
+    el('span', 'fly-row-num', r.el, `${pad(i + 1)} ——`);
+    el('h2', 'fly-row-title', r.el, s.name);
+    el('span', 'fly-row-sub', r.el, sub);
+  };
+
+  const flatCard = (parent, c) => {
+    const a = el('a', 'fly-card' + (c.cutout ? ' fly-card--cutout' : ''), parent);
+    a.href = c.href || '#projects';
+    a.tabIndex = -1;
+    if (!c.href) a.addEventListener('click', e => { e.preventDefault(); goTo(c); });
+    const m = el('span', 'fly-card-media', a);
+    const img = el('img', '', m);
+    img.src = c.img; img.alt = ''; img.loading = 'lazy';
+    el('span', 'fly-card-name', a, c.title);
+    return a;
+  };
+
+  sections.forEach((s, si) => {
+    if (s.id === 'about') {
+      sectionTitle(s, si, 'creative technology & design');
+      const r = makeRow(s, 300);
+      const box = el('div', 'fly-panel fly-about', r.el);
+      const img = el('img', '', box); img.src = 'assets/ethan-photo.jpg'; img.alt = '';
+      const txt = el('div', '', box);
+      el('strong', '', txt, 'ethan saunders');
+      el('p', '', txt, 'CU Boulder. Part builder, part designer, part systems thinker.');
+      makeTag(r, box, 'left', { meta: 'about', title: 'about me', desc: aboutText.split('. ').slice(0, 1).join('. ') + '.', href: '#about', path: '#about' });
+      makeRow(s, 140, 'fly-row--gap');
+      return;
     }
-    const media = document.createElement('span');
-    media.className = 'fly-media';
-    const pic = document.createElement('img');
-    pic.src = img.getAttribute('src');
-    pic.alt = '';
-    pic.loading = 'lazy';
-    media.appendChild(pic);
-    const name = document.createElement('span');
-    name.className = 'fly-name';
-    name.textContent = title;
-    const kind = document.createElement('span');
-    kind.className = 'fly-tag';
-    kind.textContent = tag;
-    item.append(media, name, kind);
-    world.insertBefore(item, skillsPanel);
+    if (s.id === 'skills') {
+      sectionTitle(s, si, `${skills.length} things I work with`);
+      const r = makeRow(s, 260);
+      const box = el('div', 'fly-panel fly-skills', r.el);
+      skills.forEach(k => el('span', 'fly-chip', box, k));
+      makeTag(r, box, 'right', { meta: 'skills', title: 'skills', desc: skills.slice(0, 3).join(' · '), href: '#skills', path: '#skills' });
+      makeRow(s, 200, 'fly-row--gap');
+      // The end: a sign standing at the end of the runway
+      const end = makeRow(s, 420, 'fly-row--end');
+      const sign = el('div', 'fly-stand fly-end', end.el);
+      el('span', 'fly-row-num', sign, 'end of runway');
+      el('h2', '', sign, 'that’s the tour');
+      const down = el('a', 'fly-down', sign, 'see it all ↓');
+      down.href = '#about'; down.tabIndex = -1;
+      return;
+    }
+    const list = cards.filter(c => c.cat === s.id);
+    sectionTitle(s, si, `${list.length} project${list.length === 1 ? '' : 's'}`);
+    if (s.id === 'hardgoods') {
+      // Physical things stand up on the runway, two to a row
+      for (let i = 0; i < list.length; i += 2) {
+        const r = makeRow(s, 380, 'fly-row--stand');
+        const pair = list.slice(i, i + 2);
+        pair.forEach((c, j) => {
+          const side = pair.length === 1 ? 'mid' : (j ? 'right' : 'left');
+          el('span', 'fly-object-base fly-object--' + side, r.el);
+          const st = el('a', 'fly-stand fly-object fly-object--' + side, r.el);
+          st.href = c.href; st.tabIndex = -1;
+          const img = el('img', '', st); img.src = c.img; img.alt = ''; img.loading = 'lazy';
+          makeTag(r, st, side === 'right' ? 'right' : 'left', { meta: s.id, title: c.title, desc: c.desc, href: c.href, path: shortPath(c.href) });
+        });
+      }
+    } else {
+      // Two cards to a row inside an outlined panel
+      for (let i = 0; i < list.length; i += 2) {
+        const r = makeRow(s, 270, 'fly-row--cards');
+        const one = list.length - i === 1;
+        const grid = el('div', 'fly-grid' + (one ? ' fly-grid--one' : ''), r.el);
+        list.slice(i, i + 2).forEach((c, j) => {
+          const a = flatCard(grid, c);
+          const side = one ? (si % 2 ? 'right' : 'left') : (j ? 'right' : 'left');
+          makeTag(r, a, side, {
+            meta: s.id, title: c.title, desc: c.desc, href: c.href || '#projects',
+            onClick: c.href ? null : () => goTo(c),
+            path: c.href ? shortPath(c.href) : 'opens in viewer'
+          });
+        });
+      }
+    }
+    makeRow(s, 160, 'fly-row--gap');
   });
 
-  // Skills panel: the first few skills from the list below
-  const ul = skillsPanel.querySelector('ul');
-  [...document.querySelectorAll('.skills-list li')].slice(0, 5).forEach(li => {
-    const chip = document.createElement('li');
-    chip.textContent = li.textContent.split('—')[0].trim();
-    ul.appendChild(chip);
+  // Ruler ticks along both edges, like a measured track
+  let s0 = 0;
+  rows.forEach(r => {
+    r.start = s0;
+    s0 += r.depth;
+    for (let t = Math.ceil(r.start / 200) * 200; t < s0; t += 200) {
+      const y = r.depth - (t - r.start);
+      ['l', 'r'].forEach(side => {
+        const tick = el('span', 'fly-tick fly-tick--' + side, r.el, String(t).padStart(4, '0'));
+        tick.style.top = y + 'px';
+      });
+    }
+  });
+  const total = s0;
+
+  // Section index (bottom left)
+  const indexItems = sections.map((s, i) => {
+    const li = el('li', '', indexList);
+    el('span', 'fly-index-num', li, pad(i + 1));
+    el('span', '', li, s.name);
+    return li;
   });
 
-  const items = [...world.querySelectorAll('.fly-item')];
-  const count = items.length;
-
-  // Gold specks scattered through the whole tunnel give a sense of speed
-  const specks = [];
-  for (let i = 0; i < 160; i++) {
-    const s = document.createElement('span');
-    s.className = 'fly-speck';
-    world.appendChild(s);
-    specks.push({ el: s, u: Math.random() * 2 - 1, v: Math.random() * 2 - 1, d: Math.random() });
-  }
+  // ---------- Background: orbit lines and a slowly turning wireframe ----------
+  const orbitEls = [];
+  [[-0.15, 0.55, 0.62], [-0.2, 0.6, 0.85], [1.15, 0.5, 0.6], [1.22, 0.55, 0.9], [1.1, 0.45, 1.15]].forEach(([cx, cy, r]) => {
+    const c = document.createElementNS(NS, 'ellipse');
+    orbits.appendChild(c);
+    orbitEls.push({ c, cx, cy, r });
+  });
+  const g = (1 + Math.sqrt(5)) / 2;     // icosahedron
+  const V = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]];
+  const E = [];
+  V.forEach((a, i) => V.forEach((b, j) => {
+    if (j > i && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 2.1) E.push([i, j]);
+  }));
+  const polyPath = document.createElementNS(NS, 'path');
+  poly.appendChild(polyPath);
+  const drawPoly = ang => {
+    const ca = Math.cos(ang), sa = Math.sin(ang), cb = Math.cos(ang * 0.6 + 0.5), sb = Math.sin(ang * 0.6 + 0.5);
+    const P = V.map(([x, y, z]) => {
+      const x1 = x * ca - z * sa, z1 = x * sa + z * ca;
+      const y1 = y * cb - z1 * sb;
+      return [50 + x1 * 22, 50 + y1 * 22];
+    });
+    polyPath.setAttribute('d', E.map(([i, j]) => `M${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)}L${P[j][0].toFixed(1)} ${P[j][1].toFixed(1)}`).join(''));
+  };
 
   fly.hidden = false;
-  fly.style.setProperty('--fly-count', count);
 
-  let W, H, depth, spread, follow, passStart, passLen, path;
+  // ---------- Camera ----------
+  let W, H, isPhone, camH, pitch, bendAt, radius, startS, endS, labelW;
   const layout = () => {
     W = stage.clientWidth;
     H = stage.clientHeight;
-    const phone = W < 700;
-    depth = phone ? 900 : 1100;           // distance between panels
-    spread = phone ? W * 0.3 : Math.min(W * 0.22, 320);
-    follow = phone ? 0.3 : 0.5;          // how far the camera swings toward each panel
-    passStart = phone ? -40 : 60;        // panels fade out as they slide past the camera
-    passLen = phone ? 200 : 280;
-    // Weave left and right; the title and the end sit dead centre
-    path = items.map((_, i) => {
-      const side = i === 0 || i === count - 1 ? 0 : (i % 2 ? -1 : 1);
-      return {
-        x: side * spread,
-        y: Math.sin(i * 1.7) * (phone ? 24 : 40),
-        z: -i * depth,
-        turn: -side * (phone ? 8 : 14)
-      };
-    });
-    items.forEach((el, i) => {
-      const p = path[i];
-      el.style.transform = `translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateY(${p.turn}deg) translate(-50%, -50%)`;
-    });
-    specks.forEach(s => {
-      const z = 600 - s.d * (count * depth + 1200);
-      s.z = z;
-      s.el.style.transform = `translate3d(${s.u * W * 1.1}px, ${s.v * H * 0.9}px, ${z}px)`;
+    isPhone = W < 700;
+    floor.style.setProperty('--rw', (isPhone ? 560 : 760) + 'px');
+    stage.style.perspective = (isPhone ? 620 : 900) + 'px';
+    camH = isPhone ? 420 : 330;        // eye height above the runway
+    pitch = isPhone ? 32 : 30;         // looking down, degrees
+    bendAt = isPhone ? 1500 : 1700;    // where the runway starts to curve up
+    radius = isPhone ? 900 : 1100;
+    labelW = isPhone ? W - 32 : Math.max(170, Math.min(250, (W - 700) / 2));
+    labelsBox.style.setProperty('--label-w', labelW + 'px');
+    startS = -(isPhone ? 700 : 620);
+    endS = total - (isPhone ? 1200 : 1350);
+    fly.style.height = Math.round((endS - startS) * 1.15 + H) + 'px';
+    lines.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    orbits.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const big = Math.max(W, 700);
+    orbitEls.forEach(o => {
+      o.c.setAttribute('cx', o.cx * W); o.c.setAttribute('cy', o.cy * H);
+      o.c.setAttribute('rx', o.r * big); o.c.setAttribute('ry', o.r * big * 0.92);
     });
   };
 
-  // Scroll position → camera distance along the path
-  let target = 0, cam = 0, running = false, lastLabel = '';
+  let target = 0, cam = 0, running = false;
   const readScroll = () => {
     const r = fly.getBoundingClientRect();
-    const total = fly.offsetHeight - innerHeight;
-    target = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
-  };
-
-  const pathAt = (pos, key) => {
-    const i = Math.min(count - 2, Math.max(0, Math.floor(pos)));
-    const t = Math.min(1, Math.max(0, pos - i));
-    const e = t * t * (3 - 2 * t);
-    return path[i][key] * (1 - e) + path[i + 1][key] * e;
+    const span = fly.offsetHeight - innerHeight;
+    target = Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
   };
 
   const render = () => {
-    const pos = cam * (count - 1);        // which panel we're at, fractional
-    const camZ = pos * depth;
-    // The camera drifts part way toward each panel so they slide past to one side
-    const camX = pathAt(pos, 'x') * follow;
-    const camY = pathAt(pos, 'y') * follow;
-    const yaw = pathAt(pos, 'turn') * -0.35;
-    world.style.transform = `rotateY(${yaw}deg) translate3d(${-camX}px, ${-camY}px, ${camZ}px)`;
+    const camS = startS + (endS - startS) * cam;
+    floor.style.transform = `rotateX(${-pitch}deg)`;
 
-    // the panel in focus: the next one ahead once the current one starts sliding past
-    const nearest = Math.min(count - 1, Math.max(0, Math.ceil(pos - 0.15)));
-    items.forEach((el, i) => {
-      const rel = path[i].z + camZ;          // < 0 ahead of the camera, > 0 behind
-      // fade in out of the distance, then fade out as it passes beside the camera
-      let o;
-      if (rel < -depth * 1.9) o = 0;
-      else if (rel < -depth * 0.6) o = (rel + depth * 1.9) / (depth * 1.3);
-      else if (rel < passStart) o = 1;
-      else o = Math.max(0, 1 - (rel - passStart) / passLen);
-      // keep the title on its own until the flight starts
-      if (i > 0 && pos < 0.6) o *= 0.08 + pos * 1.5;
-      el.style.opacity = o.toFixed(3);
-      el.style.visibility = o < 0.01 ? 'hidden' : '';
-      el.classList.toggle('is-near', rel > -depth * 0.6 && rel < 120 && o > 0.6);
-    });
-    specks.forEach(s => {
-      const rel = s.z + camZ;
-      // hide specks once they pass the camera or are too far off to read
-      s.el.style.opacity = rel > 300 || rel < -4200 ? 0 : 1;
+    // Lay out the strips: flat near the camera, then curving up into a wall
+    let fwd = null, up = 0;
+    rows.forEach(r => {
+      if (fwd === null) fwd = r.start - camS;
+      const mid = fwd + r.depth / 2;
+      const phi = Math.min(Math.PI / 2, Math.max(0, (mid - bendAt) / radius));
+      const visible = fwd + r.depth > -camH * 0.3 && up < 2600;
+      r.phi = phi; r.fwd = fwd; r.vis = visible;
+      r.el.style.visibility = visible ? '' : 'hidden';
+      if (visible) {
+        r.el.style.transform = `translate3d(0, ${(camH - up).toFixed(1)}px, ${(-fwd).toFixed(1)}px) rotateX(${(90 - phi * 180 / Math.PI).toFixed(2)}deg)`;
+      }
+      fwd += r.depth * Math.cos(phi);
+      up += r.depth * Math.sin(phi);
     });
 
-    const text = items[nearest].dataset.label || '';
-    if (text !== lastLabel) { label.textContent = text; lastLabel = text; }
+    // Side descriptions follow their item on screen
+    const sr = stage.getBoundingClientRect();
+    const placed = { left: [], right: [] };
+    tags.forEach(tg => {
+      let want = false;
+      if (tg.row.vis && tg.row.phi < 0.5 && tg.row.fwd > -80) {
+        const b = tg.anchor.getBoundingClientRect();
+        tg.ax = b.left - sr.left; tg.ay = b.top - sr.top;
+        // only items in the middle band of the screen get a description, so it never crowds
+        want = isPhone ? tg.ay > H * 0.3 && tg.ay < H * 0.75 : tg.ay > H * 0.2 && tg.ay < H * 0.74;
+      }
+      tg.want = want;
+      if (want) placed[tg.side].push(tg);
+    });
+    if (isPhone) {
+      // Phones get one description at a time, across the top, for the item nearest the middle
+      const all = placed.left.concat(placed.right);
+      tags.forEach(tg => { tg.want = false; });
+      const pick = all.sort((a, b) => Math.abs(a.ay - H * 0.55) - Math.abs(b.ay - H * 0.55))[0];
+      if (pick) { pick.want = true; pick.y = 64; }
+    } else {
+      ['left', 'right'].forEach(side => {
+        let minY = 70;
+        const maxY = H - (side === 'left' ? 190 : 90);   // keep clear of the section index
+        placed[side].sort((a, b) => a.ay - b.ay).forEach(tg => {
+          const h = tg.label.offsetHeight || 80;
+          const y = Math.max(minY, tg.ay - 18);
+          if (y + h > maxY) { tg.want = false; return; }   // no room: skip rather than overlap
+          tg.y = y;
+          minY = y + h + 16;
+        });
+      });
+    }
+    tags.forEach(tg => {
+      tg.show += ((tg.want ? 1 : 0) - tg.show) * 0.25;
+      const o = tg.show < 0.02 ? 0 : tg.show;
+      tg.label.style.opacity = o.toFixed(3);
+      tg.label.style.visibility = o ? 'visible' : 'hidden';
+      tg.path.style.opacity = tg.dot.style.opacity = o.toFixed(3);
+      if (!o) return;
+      tg.label.style.transform = `translateY(${tg.y.toFixed(1)}px)`;
+      let lx = tg.side === 'left' ? 24 + labelW + 6 : W - 24 - labelW - 6;
+      let ly = tg.y + 12;
+      if (isPhone) { lx = W / 2; ly = tg.y + tg.label.offsetHeight + 4; }
+      const mx = (lx + tg.ax) / 2;
+      tg.path.setAttribute('d', `M${lx.toFixed(1)} ${ly.toFixed(1)}C${mx.toFixed(1)} ${ly.toFixed(1)} ${mx.toFixed(1)} ${tg.ay.toFixed(1)} ${tg.ax.toFixed(1)} ${tg.ay.toFixed(1)}`);
+      tg.dot.setAttribute('cx', tg.ax.toFixed(1)); tg.dot.setAttribute('cy', tg.ay.toFixed(1));
+    });
+
+    // Section index, progress and readout
+    const focus = camS + (isPhone ? 900 : 800);
+    let current = 0;
+    rows.forEach(r => { if (r.start <= focus) current = sections.indexOf(r.section); });
+    indexItems.forEach((li, i) => li.classList.toggle('is-active', i === current));
     bar.style.transform = `scaleX(${cam.toFixed(4)})`;
-    fly.classList.toggle('is-started', cam > 0.01);
+    readout.textContent = `z ${String(Math.max(0, Math.round(camS))).padStart(4, '0')} · pitch ${pitch}° · ${pad(current + 1)}/${pad(sections.length)}`;
+    orbitEls.forEach((o, i) => o.c.setAttribute('transform', `rotate(${(cam * (i % 2 ? -40 : 40)).toFixed(2)} ${o.cx * W} ${o.cy * H})`));
+    drawPoly(cam * 9);
+    fly.classList.toggle('is-started', cam > 0.004);
   };
 
+  const settling = () => tags.some(tg => Math.abs((tg.want ? 1 : 0) - tg.show) > 0.02);
   const tick = () => {
     const diff = target - cam;
-    cam += diff * 0.14;
-    if (Math.abs(diff) < 0.0002) cam = target;
+    cam += diff * 0.12;
+    if (Math.abs(diff) < 0.00005) cam = target;
     render();
-    if (cam !== target) requestAnimationFrame(tick);
+    if (cam !== target || settling()) requestAnimationFrame(tick);
     else running = false;
   };
   const kick = () => {
@@ -169,11 +365,10 @@
     if (!running) { running = true; requestAnimationFrame(tick); }
   };
 
-  // Only listen while the flythrough is on screen
-  let active = false;
+  let listening = false;
   new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !active) { active = true; addEventListener('scroll', kick, { passive: true }); kick(); }
-    if (!e.isIntersecting && active) { active = false; removeEventListener('scroll', kick); }
+    if (e.isIntersecting && !listening) { listening = true; addEventListener('scroll', kick, { passive: true }); kick(); }
+    if (!e.isIntersecting && listening) { listening = false; removeEventListener('scroll', kick); }
   }).observe(fly);
 
   addEventListener('resize', () => { layout(); kick(); });
@@ -181,4 +376,5 @@
   readScroll();
   cam = target;
   render();
+  kick();
 })();
