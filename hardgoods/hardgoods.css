@@ -76,3 +76,36 @@ h1, h2 { color: var(--white); text-transform: lowercase; line-height: 1.05; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Click momentum (../assets/effects.js): the panel moves to a wrapper so only the object spins and hops */
+.cutouts.spinny .spin-panel {
+  display: block;
+  position: relative;
+  aspect-ratio: 4 / 5;
+  padding: 18px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: var(--panel);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s, border-color 0.2s;
+}
+.cutouts.cutouts--wide.spinny .spin-panel { aspect-ratio: 1 / 1; }
+.cutouts.spinny figure:hover .spin-panel { transform: translateY(-3px); border-color: var(--gold); }
+.cutouts.spinny img,
+.cutouts.cutouts--wide.spinny img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  transition: none;
+  will-change: transform;
+}
+.cutouts.spinny figure:hover img { transform: none; }
+.cutouts.spinny .spin-panel.is-spinning { z-index: 2; }

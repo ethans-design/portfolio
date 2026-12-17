@@ -59,6 +59,23 @@
     </svg>
   </header>
 
+  <!-- Flythrough: the page laid out on a 3D runway; scrolling moves the camera along it (assets/flythrough.js) -->
+  <section class="fly" id="fly" aria-label="Fly through my work" hidden>
+    <div class="fly-stage">
+      <svg class="fly-orbits" aria-hidden="true"></svg>
+      <svg class="fly-poly" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <div class="fly-floor" aria-hidden="true"></div>
+      <svg class="fly-lines" aria-hidden="true"></svg>
+      <div class="fly-labels" aria-hidden="true"></div>
+      <div class="fly-hud">
+        <ol class="fly-index" aria-hidden="true"></ol>
+        <span class="fly-readout" aria-hidden="true"></span>
+        <span class="fly-bar"><span></span></span>
+        <a class="fly-skip" href="#about">skip ↓</a>
+      </div>
+    </div>
+  </section>
+
   <main id="main-content" tabindex="-1" class="content">
 
     <!-- ABOUT -->
@@ -271,5 +288,7 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="assets/flythrough.js"></script>
+  <script src="assets/effects.js"></script>
 </body>
 </html>
