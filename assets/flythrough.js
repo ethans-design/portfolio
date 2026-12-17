@@ -71,7 +71,9 @@
     const row = el('div', 'fly-row ' + cls, floor);
     row.dataset.section = section.id;
     row.style.height = depth + 'px';
-    const r = { el: row, depth, section };
+    el('span', 'fly-rail fly-rail--l', row);
+    el('span', 'fly-rail fly-rail--r', row);
+    const r = { el: row, depth, section, stand: cls.includes('stand') };
     rows.push(r);
     section.rows.push(r);
     return r;
@@ -92,7 +94,7 @@
     label.tabIndex = -1;
     if (data.onClick) label.addEventListener('click', e => { e.preventDefault(); data.onClick(); });
     el('span', 'fly-label-meta', label, `${pad(count)} / ${data.meta}`);
-    el('span', 'fly-label-title', label, data.title);
+    const title = el('span', 'fly-label-title', label, data.title);
     if (data.desc) el('span', 'fly-label-desc', label, data.desc);
     if (data.path) el('span', 'fly-label-path', label, data.path);
     const path = document.createElementNS(NS, 'path');
@@ -100,7 +102,7 @@
     const dot = document.createElementNS(NS, 'circle');
     dot.setAttribute('r', 2.5);
     lines.appendChild(dot);
-    tags.push({ anchor, label, side, row: r, path, dot, y: 0, show: 0 });
+    tags.push({ anchor, label, title, side, row: r, path, dot, y: 0, show: 0 });
   };
 
   const sectionTitle = (s, i, sub) => {
@@ -121,6 +123,18 @@
     el('span', 'fly-card-name', a, c.title);
     return a;
   };
+
+  // Lead-in so the runway already runs under the camera at the start
+  makeRow(sections[0], 700, 'fly-row--lead');
+
+  // Start line: the title painted across the runway
+  {
+    const r = makeRow(sections[0], 460, 'fly-row--start');
+    el('span', 'fly-row-num', r.el, 'ethan saunders · portfolio');
+    el('h2', '', r.el, 'fly through my work');
+    const sub = el('span', 'fly-row-sub', r.el, 'scroll to fly ');
+    el('span', '', sub, '↓');
+  }
 
   sections.forEach((s, si) => {
     if (s.id === 'about') {
@@ -251,7 +265,7 @@
     radius = isPhone ? 900 : 1100;
     labelW = isPhone ? W - 32 : Math.max(170, Math.min(250, (W - 700) / 2));
     labelsBox.style.setProperty('--label-w', labelW + 'px');
-    startS = -(isPhone ? 700 : 620);
+    startS = 700 - (isPhone ? 260 : 200);
     endS = total - (isPhone ? 1200 : 1350);
     fly.style.height = Math.round((endS - startS) * 1.15 + H) + 'px';
     lines.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -284,6 +298,9 @@
       r.phi = phi; r.fwd = fwd; r.vis = visible;
       r.el.style.visibility = visible ? '' : 'hidden';
       if (visible) {
+        // far strips sink into the dark; standing objects fade as the camera reaches them
+        r.el.style.setProperty('--fog', Math.min(0.75, up / 2600 + Math.max(0, fwd - 2600) / 3000).toFixed(3));
+        if (r.stand) r.el.style.setProperty('--near', Math.max(0, Math.min(1, (fwd + 60) / 260)).toFixed(3));
         r.el.style.transform = `translate3d(0, ${(camH - up).toFixed(1)}px, ${(-fwd).toFixed(1)}px) rotateX(${(90 - phi * 180 / Math.PI).toFixed(2)}deg)`;
       }
       fwd += r.depth * Math.cos(phi);
@@ -331,8 +348,10 @@
       tg.path.style.opacity = tg.dot.style.opacity = o.toFixed(3);
       if (!o) return;
       tg.label.style.transform = `translateY(${tg.y.toFixed(1)}px)`;
-      let lx = tg.side === 'left' ? 24 + labelW + 6 : W - 24 - labelW - 6;
-      let ly = tg.y + 12;
+      // the line leaves from just past the title text
+      const tw = tg.title.offsetWidth;
+      let lx = tg.side === 'left' ? 24 + 12 + tw + 8 : W - 24 - 12 - tw - 8;
+      let ly = tg.y + tg.title.offsetTop + tg.title.offsetHeight / 2;
       if (isPhone) { lx = W / 2; ly = tg.y + tg.label.offsetHeight + 4; }
       const mx = (lx + tg.ax) / 2;
       tg.path.setAttribute('d', `M${lx.toFixed(1)} ${ly.toFixed(1)}C${mx.toFixed(1)} ${ly.toFixed(1)} ${mx.toFixed(1)} ${tg.ay.toFixed(1)} ${tg.ax.toFixed(1)} ${tg.ay.toFixed(1)}`);

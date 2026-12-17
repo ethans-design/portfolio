@@ -751,15 +751,21 @@ section + section {
   bottom: 0;
   width: var(--rw);
   transform-origin: 50% 100%;
-  transform-style: preserve-3d;
+  /* flat strips render reliably; only strips with standing things need real 3D inside */
+  transform-style: flat;
   backface-visibility: hidden;
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
     linear-gradient(0deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
     var(--row);
-  box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.28), inset -2px 0 0 rgba(255, 255, 255, 0.28);
+  box-shadow: inset 3px 0 0 rgba(242, 200, 121, 0.75), inset -3px 0 0 rgba(242, 200, 121, 0.75);
   color: var(--row-ink);
   outline: 1px solid var(--row); /* hides hairline seams between strips */
+}
+
+.fly-row--stand,
+.fly-row--end {
+  transform-style: preserve-3d;
 }
 
 .fly-row[data-section="tools"] { --row: #174a50; }
@@ -767,6 +773,39 @@ section + section {
 .fly-row[data-section="designs"] { --row: #8c8c62; }
 .fly-row[data-section="hardgoods"] { --row: #c9a96a; --row-ink: #102019; }
 .fly-row[data-section="skills"] { --row: #f0c27a; --row-ink: #102019; }
+
+/* Each strip has a thick edge on both sides so the runway reads as a solid slab,
+   and darkens with distance (--fog, set in JS) */
+.fly-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  background: color-mix(in srgb, var(--row) 55%, #000);
+  backface-visibility: visible;
+}
+
+.fly-rail--l {
+  left: 0;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+}
+
+.fly-rail--r {
+  right: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+}
+
+.fly-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fly-ink);
+  opacity: var(--fog, 0);
+  pointer-events: none;
+  transform: translateZ(1px);
+}
 
 .fly-tick {
   position: absolute;
@@ -788,6 +827,43 @@ section + section {
 
 .fly-tick--l { left: 8px; }
 .fly-tick--r { right: 8px; }
+
+/* Start of the runway: the title painted big, with a start line */
+.fly-row--start {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border-bottom: 6px solid var(--gold);
+}
+
+.fly-row--start .fly-row-num {
+  color: var(--gold);
+}
+
+.fly-row--start h2 {
+  font-weight: 900;
+  font-size: 104px;
+  line-height: 0.95;
+  margin: 14px 0 18px;
+  text-transform: lowercase;
+}
+
+.fly-row--start .fly-row-sub span {
+  display: inline-block;
+  color: var(--gold);
+  animation: fly-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes fly-bob {
+  50% { transform: translateY(6px); }
+}
+
+/* Finish line under the end sign */
+.fly-row--end {
+  border-top: 6px solid var(--gold);
+}
 
 /* Section title painted on the runway */
 .fly-row--title {
@@ -832,6 +908,7 @@ section + section {
 }
 
 .fly-grid {
+  transform-style: preserve-3d;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
@@ -846,6 +923,8 @@ section + section {
 
 .fly-card {
   position: relative;
+  transform: translateZ(8px);
+  box-shadow: 0 14px 22px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -951,6 +1030,7 @@ section + section {
 }
 
 .fly-object {
+  opacity: var(--near, 1);
   bottom: 70px;
   width: 280px;
   height: 260px;
@@ -1074,7 +1154,7 @@ section + section {
 }
 
 .fly-label-title {
-  display: block;
+  display: inline-block;
   margin: 3px 0 4px;
   font-weight: 900;
   font-size: 1.15rem;
@@ -1102,55 +1182,6 @@ section + section {
   color: var(--gold);
 }
 
-/* Title card over the runway until the flight starts */
-.fly-intro {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 13%;
-  z-index: 5;
-  text-align: center;
-  pointer-events: none;
-  transition: opacity 0.5s, transform 0.5s;
-}
-
-.fly.is-started .fly-intro {
-  opacity: 0;
-  transform: translateY(-20px);
-}
-
-.fly-eyebrow {
-  color: var(--gold);
-  font: 600 12px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  margin-bottom: 14px;
-}
-
-.fly-intro h2 {
-  font-weight: 900;
-  font-size: clamp(2.2rem, 6vw, 4.4rem);
-  line-height: 1;
-  color: #fff;
-  text-transform: lowercase;
-}
-
-.fly-hint {
-  margin-top: 16px;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.fly-hint span {
-  display: inline-block;
-  color: var(--gold);
-  animation: fly-bob 1.6s ease-in-out infinite;
-}
-
-@keyframes fly-bob {
-  50% { transform: translateY(5px); }
-}
-
 /* HUD: section index, readout, progress and skip */
 .fly-hud {
   position: absolute;
@@ -1162,7 +1193,7 @@ section + section {
   align-items: flex-end;
   gap: 22px;
   padding: 0 32px 22px;
-  background: linear-gradient(transparent, rgba(7, 17, 13, 0.85) 45%);
+  background: linear-gradient(transparent, rgba(7, 17, 13, 0.7) 70%);
   padding-top: 40px;
 }
 
