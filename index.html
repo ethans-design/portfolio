@@ -59,6 +59,38 @@
     </svg>
   </header>
 
+  <!-- Flythrough: scrolling flies a camera past each section and project in 3D (assets/flythrough.js) -->
+  <section class="fly" id="fly" aria-label="Fly through my work" hidden>
+    <div class="fly-stage">
+      <div class="fly-world" aria-hidden="true">
+        <div class="fly-item fly-title">
+          <p class="fly-eyebrow">ethan saunders</p>
+          <h2>fly through<br />my work</h2>
+          <p class="fly-hint">scroll to fly <span>↓</span></p>
+        </div>
+        <div class="fly-item fly-about" data-label="about me">
+          <img src="assets/ethan-photo.jpg" alt="" />
+          <h3>about me</h3>
+          <p>Creative Technology and Design at CU Boulder. Part builder, part designer, part systems thinker.</p>
+        </div>
+        <!-- one panel per project card is added here -->
+        <div class="fly-item fly-skills" data-label="skills">
+          <h3>skills</h3>
+          <ul></ul>
+        </div>
+        <div class="fly-item fly-end" data-label="that's the tour">
+          <h2>that’s the tour</h2>
+          <a class="fly-down" href="#about" tabindex="-1">see it all <span>↓</span></a>
+        </div>
+      </div>
+      <div class="fly-hud">
+        <span class="fly-label" aria-live="off"></span>
+        <span class="fly-bar"><span></span></span>
+        <a class="fly-skip" href="#about">skip ↓</a>
+      </div>
+    </div>
+  </section>
+
   <main id="main-content" tabindex="-1" class="content">
 
     <!-- ABOUT -->
@@ -271,5 +303,7 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="assets/flythrough.js"></script>
+  <script src="assets/effects.js"></script>
 </body>
 </html>

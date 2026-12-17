@@ -644,3 +644,324 @@ section + section {
 .flame { fill: #e8873e; }
 .flame-core { fill: #f6d58e; }
 .smoke { fill: #c9d3cf; }
+
+/* Site flythrough: a tall section whose stage sticks while scrolling moves the camera (assets/flythrough.js) */
+.fly[hidden] {
+  display: none;
+}
+
+.fly {
+  position: relative;
+  height: calc(var(--fly-count, 14) * 50vh + 100vh);
+}
+
+.fly-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 45%, rgba(242, 200, 121, 0.08), transparent 70%),
+    var(--bg);
+}
+
+.fly-world {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.fly-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  backface-visibility: hidden;
+  pointer-events: none;
+  text-align: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.fly-item.is-near {
+  pointer-events: auto;
+}
+
+.fly-speck {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  box-shadow: 0 0 6px rgba(242, 200, 121, 0.7);
+}
+
+/* Title */
+.fly-title {
+  width: min(640px, 88vw);
+}
+
+.fly-eyebrow {
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.fly-title h2,
+.fly-end h2 {
+  font-weight: 900;
+  font-size: clamp(2.6rem, 8vw, 5.4rem);
+  line-height: 0.95;
+  color: #fff;
+  text-transform: lowercase;
+}
+
+.fly-hint {
+  margin-top: 26px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.fly-hint span,
+.fly-down span {
+  display: inline-block;
+  color: var(--gold);
+  animation: fly-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes fly-bob {
+  50% { transform: translateY(5px); }
+}
+
+/* About + skills panels share the card look */
+.fly-about,
+.fly-skills {
+  width: min(380px, 78vw);
+  padding: 28px 26px 30px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.fly-about img {
+  width: 120px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+}
+
+.fly-about h3,
+.fly-skills h3 {
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: #fff;
+  text-transform: lowercase;
+  margin: 12px 0 8px;
+}
+
+.fly-about p {
+  line-height: 1.5;
+}
+
+.fly-skills ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fly-skills li {
+  border: 1px solid rgba(242, 200, 121, 0.5);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+/* Project panels: the card photo in its light gold frame, name and tag underneath */
+.fly-project {
+  width: min(420px, 78vw);
+  padding: 0 0 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.25s;
+}
+
+.fly-project:hover {
+  border-color: rgba(242, 200, 121, 0.7);
+}
+
+.fly-media {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--sky-horizon);
+}
+
+.fly-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  padding: 2px;
+  border-radius: 4px;
+  transition: padding 0.25s;
+}
+
+.fly-project:hover .fly-media img {
+  padding: 5px;
+}
+
+.fly-project--cutout .fly-media {
+  box-shadow: inset 0 0 0 2px var(--sky-low);
+}
+
+.fly-project--cutout .fly-media img {
+  object-fit: contain;
+  padding: 10px;
+}
+
+.fly-project--cutout:hover .fly-media img {
+  padding: 10px;
+}
+
+.fly-name {
+  display: block;
+  margin-top: 14px;
+  font-weight: 900;
+  font-size: 1.45rem;
+  color: #fff;
+  text-transform: lowercase;
+}
+
+.fly-name::after {
+  content: " →";
+  color: var(--gold);
+}
+
+.fly-tag {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* End */
+.fly-end {
+  width: min(640px, 88vw);
+}
+
+.fly-down {
+  display: inline-block;
+  margin-top: 22px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--gold);
+  text-decoration: none;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+/* HUD: current stop, a thin gold progress line and a skip link */
+.fly-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 40px 22px;
+  font-weight: 800;
+  text-transform: lowercase;
+}
+
+.fly-label {
+  min-width: 9em;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.fly.is-started .fly-label {
+  opacity: 1;
+}
+
+.fly-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fly-bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.fly-skip {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.fly-skip:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .fly {
+    height: calc(var(--fly-count, 14) * 42vh + 100vh);
+  }
+
+  .fly-stage {
+    perspective: 700px;
+  }
+
+  .fly-project {
+    width: 64vw;
+  }
+
+  .fly-about,
+  .fly-skills {
+    width: 70vw;
+  }
+
+  .fly-hud {
+    padding: 14px 16px 18px;
+  }
+
+  .fly-label {
+    min-width: 6.5em;
+    font-size: 0.9rem;
+  }
+}
+
+/* Clip-path reveal: card photos wipe in from the top as they scroll into view (assets/effects.js) */
+.reveal-on .project-media {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.reveal-on .project-media.is-in {
+  clip-path: inset(0 0 0 0);
+}
