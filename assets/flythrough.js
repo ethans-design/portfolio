@@ -16,8 +16,6 @@
   const labelsBox = fly.querySelector('.fly-labels');
   const lines = fly.querySelector('.fly-lines');
   const indexList = fly.querySelector('.fly-index');
-  const bar = fly.querySelector('.fly-bar span');
-  const readout = fly.querySelector('.fly-readout');
   const orbits = fly.querySelector('.fly-orbits');
   const poly = fly.querySelector('.fly-poly');
   const NS = 'http://www.w3.org/2000/svg';
@@ -64,6 +62,7 @@
   // The runway is a chain of flat strips ("rows"). Each row has a depth in px,
   // belongs to a section, and holds whatever sits on it.
   const rows = [];
+  let outro = null;
   const tags = [];              // things with a side description
   let count = 0;
 
@@ -156,13 +155,13 @@
       skills.forEach(k => el('span', 'fly-chip', box, k));
       makeTag(r, box, 'right', { meta: 'skills', title: 'skills', desc: skills.slice(0, 3).join(' · '), href: '#skills', path: '#skills' });
       makeRow(s, 200, 'fly-row--gap');
-      // The end: a sign standing at the end of the runway
-      const end = makeRow(s, 420, 'fly-row--end');
-      const sign = el('div', 'fly-stand fly-end', end.el);
-      el('span', 'fly-row-num', sign, 'end of runway');
-      el('h2', '', sign, 'that’s the tour');
-      const down = el('a', 'fly-down', sign, 'see it all ↓');
-      down.href = '#about'; down.tabIndex = -1;
+      // Outro: the runway fades into the page colour, and the camera tilts down onto it to land on the page below
+      // (short strips, so the colour blend follows the ombre closely)
+      for (let i = 0; i < 6; i++) {
+        const r = makeRow(s, 250, 'fly-row--outro');
+        if (!outro) outro = r;
+        r.outro = true;
+      }
       return;
     }
     const list = cards.filter(c => c.cat === s.id);
@@ -206,6 +205,7 @@
   rows.forEach(r => {
     r.start = s0;
     s0 += r.depth;
+    if (r.outro) return;
     for (let t = Math.ceil(r.start / 200) * 200; t < s0; t += 200) {
       const y = r.depth - (t - r.start);
       ['l', 'r'].forEach(side => {
@@ -224,7 +224,11 @@
   const stops = sections.map(sec => {
     const a = sec.rows[0].start, b = sec.rows[sec.rows.length - 1].start + sec.rows[sec.rows.length - 1].depth;
     return { at: (a + b) / 2, rgb: hex(shades[sec.id] || '#2f6f73') };
-  }).sort((x, y) => x.at - y.at);
+  });
+  // the last section blends into the page colour just before the landing spot
+  stops[stops.length - 1].at = Math.min(stops[stops.length - 1].at, outro.start - 150);
+  stops.push({ at: outro.start + 200, rgb: hex('#102019') });
+  stops.sort((x, y) => x.at - y.at);
   const colorAt = pos => {
     if (pos <= stops[0].at) return stops[0].rgb;
     for (let i = 1; i < stops.length; i++) {
@@ -295,8 +299,8 @@
     labelW = isPhone ? W - 32 : Math.max(170, Math.min(250, (W - 700) / 2));
     labelsBox.style.setProperty('--label-w', labelW + 'px');
     startS = 700 - (isPhone ? 260 : 200);
-    endS = total - (isPhone ? 1200 : 1350);
-    fly.style.height = Math.round((endS - startS) * 1.15 + H) + 'px';
+    endS = outro.start + 1050;         // over the middle of the outro, where it's all page colour
+    fly.style.height = Math.round((endS - startS) * 0.6 + H) + 'px';
     lines.setAttribute('viewBox', `0 0 ${W} ${H}`);
     orbits.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const big = Math.max(W, 700);
@@ -315,7 +319,12 @@
 
   const render = () => {
     const camS = startS + (endS - startS) * cam;
-    floor.style.transform = `rotateX(${-pitch}deg)`;
+    // Landing: over the last stretch the camera tilts to look straight down at the
+    // page-coloured runway, and everything around it fades, so the map turns into the page
+    const lt = Math.min(1, Math.max(0, (cam - 0.74) / 0.18));   // done before the section ends, even mid-scroll
+    const land = lt * lt * (3 - 2 * lt);
+    floor.style.transform = `rotateX(${-(pitch + (90 - pitch) * land)}deg)`;
+    stage.style.setProperty('--deco', (1 - land).toFixed(3));
 
     // Lay out the strips: flat near the camera, then curving up into a wall
     let fwd = null, up = 0;
@@ -370,7 +379,7 @@
     }
     tags.forEach(tg => {
       tg.show += ((tg.want ? 1 : 0) - tg.show) * 0.25;
-      const o = tg.show < 0.02 ? 0 : tg.show;
+      const o = tg.show * (1 - land) < 0.02 ? 0 : tg.show * (1 - land);
       tg.label.style.opacity = o.toFixed(3);
       tg.label.style.visibility = o ? 'visible' : 'hidden';
       tg.path.style.opacity = tg.dot.style.opacity = o.toFixed(3);
@@ -386,13 +395,11 @@
       tg.dot.setAttribute('cx', tg.ax.toFixed(1)); tg.dot.setAttribute('cy', tg.ay.toFixed(1));
     });
 
-    // Section index, progress and readout
+    // Section index
     const focus = camS + (isPhone ? 900 : 800);
     let current = 0;
     rows.forEach(r => { if (r.start <= focus) current = sections.indexOf(r.section); });
     indexItems.forEach((li, i) => li.classList.toggle('is-active', i === current));
-    bar.style.transform = `scaleX(${cam.toFixed(4)})`;
-    readout.textContent = `z ${String(Math.max(0, Math.round(camS))).padStart(4, '0')} · pitch ${pitch}° · ${pad(current + 1)}/${pad(sections.length)}`;
     orbitEls.forEach((o, i) => o.c.setAttribute('transform', `rotate(${(cam * (i % 2 ? -40 : 40)).toFixed(2)} ${o.cx * W} ${o.cy * H})`));
     drawPoly(cam * 9);
     fly.classList.toggle('is-started', cam > 0.004);
@@ -401,7 +408,7 @@
   const settling = () => tags.some(tg => Math.abs((tg.want ? 1 : 0) - tg.show) > 0.02);
   const tick = () => {
     const diff = target - cam;
-    cam += diff * 0.09;
+    cam += diff * 0.2;
     if (Math.abs(diff) < 0.00005) cam = target;
     render();
     if (cam !== target || settling()) requestAnimationFrame(tick);
