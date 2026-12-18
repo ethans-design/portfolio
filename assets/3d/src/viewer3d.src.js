@@ -134,7 +134,7 @@ function buildChair() {
   const W = 6.4, D = 5.4, seatY = 4.4, peak = 15.5;
   const back = new THREE.Group();
   // back: vertical boards from the floor up, stepping up to the peak, each capped with a tall little pyramid
-  const n = 12, sw = W / n, peakX = 0, bt = 0.32;
+  const n = 13, sw = W / n, peakX = 0, bt = sw - 0.05; // 13 2x2s
   const outline = (x) => peak - Math.abs(x - peakX) * 1.55;
   const capH = sw * 1.25;
   const capGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
@@ -337,8 +337,8 @@ function buildBackpack() {
   p.lineTo(...P(fz1, top - rr + 0.1)); p.quadraticCurveTo(...P(fz1, top), ...P(fz1 - rr + 0.1, top));
   p.lineTo(...P(fz0 + rr, top)); p.quadraticCurveTo(...P(fz0 + T, top), ...P(fz0 + T, top - rr));
   p.lineTo(...P(fz0 + T, top - 0.5)); p.closePath();
-  const fw = W + 0.55;
-  const flapGeo = new THREE.ExtrudeGeometry(p, { depth: fw, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3, curveSegments: 10 });
+  const fw = W + 0.1;
+  const flapGeo = new THREE.ExtrudeGeometry(p, { depth: fw, bevelEnabled: true, bevelThickness: 0.28, bevelSize: 0.12, bevelSegments: 8, curveSegments: 14 });
   flapGeo.translate(0, 0, -fw / 2);
   const flap = new THREE.Mesh(flapGeo, blue);
   flap.rotation.y = Math.PI / 2;
@@ -347,7 +347,7 @@ function buildBackpack() {
   // puffy four point star, like a stuffed pillow
   // shuriken: a small square with a triangle on each side (base = the side), turned so the points sit on the diagonals
   const s = new THREE.Shape();
-  const hs = 0.85, blade = 2.9, fr = 0.28; // fr: fillet on every corner
+  const hs = 0.85, blade = 2.9, fr = 0.45; // fr: fillet on every corner
   const raw = [[-hs, hs], [0, hs + blade], [hs, hs], [hs + blade, 0], [hs, -hs], [0, -hs - blade], [-hs, -hs], [-hs - blade, 0]];
   const rot = Math.PI / 4;
   const SP = raw.map(([x, y]) => new THREE.Vector2(x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)));
@@ -359,7 +359,7 @@ function buildBackpack() {
     s.quadraticCurveTo(v.x, v.y, a2.x, a2.y);
   });
   s.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.16, bevelSegments: 10, curveSegments: 8 });
+  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.3, bevelSegments: 14, curveSegments: 12 });
   const star = new THREE.Mesh(starGeo, white);
   star.position.set(0, H * 0.4, D / 2 + 0.75);
   g.add(star);
