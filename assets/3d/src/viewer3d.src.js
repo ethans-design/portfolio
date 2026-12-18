@@ -104,5 +104,11 @@ function init() {
   els.forEach((el) => io.observe(el));
 }
 
+// the homepage's photo / 3D switches ask for a model on demand
+document.addEventListener('mount-model', (e) => {
+  const el = e.detail;
+  if (el && !el.classList.contains('is-3d')) { try { mount(el); } catch (err) { console.warn('3D viewer failed', err); } }
+});
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();

@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://ethanlabs.co/assets/EthanFace.png" />
   <meta name="twitter:card" content="summary" />
 
-  <link rel="stylesheet" href="style.css?v=t5" />
+  <link rel="stylesheet" href="style.css?v=t6" />
   <link rel="stylesheet" href="https://use.typekit.net/kjc2rnh.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -200,7 +200,7 @@
         </article>
         <article class="tile project-card" data-category="designs" id="p-can" data-ghost>
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-can">
-            <div class="project-media project-media--site project-media--3d" data-model="can" data-fit="0.9">
+            <div class="project-media project-media--site project-media--3d view-3d" data-model="can" data-fit="0.9">
               <img src="assets/can.png" alt="Project Can label design preview" loading="lazy" />
             </div>
             <div class="project-body">
@@ -209,6 +209,10 @@
               <span class="project-tag">designs</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the label or the 3D can">
+            <button type="button" data-view="photo" aria-pressed="false">label</button>
+            <button type="button" data-view="3d" aria-pressed="true">3D</button>
+          </div>
           <div class="tile-more" id="more-can" hidden>
             
             
@@ -220,7 +224,7 @@
         </article>
         <article class="tile project-card tile--feature" data-category="hardgoods" id="p-dashboard">
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-dashboard">
-            <div class="project-media project-media--cutout">
+            <div class="project-media project-media--cutout" data-model-lazy="dashboard" data-fit="0.95">
               <img src="hardgoods/assets/dash.webp" alt="Finished black sim racing dash with a lit LED bar and the driving screen" loading="lazy" />
             </div>
             <div class="project-body">
@@ -229,6 +233,10 @@
               <span class="project-tag">hardgoods</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the photo or the 3D model">
+            <button type="button" data-view="photo" aria-pressed="true">photo</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
           <div class="tile-more" id="more-dashboard" hidden>
             <p>A dash I built for my sim rig. It shows gear, RPM and shift lights while I drive, and what song is playing when I&#x27;m not.</p>
             <div class="tile-gallery"><img src="hardgoods/assets/dash-model.webp" alt="" loading="lazy" /><img src="hardgoods/assets/dash-model-front.webp" alt="" loading="lazy" /></div>
@@ -240,7 +248,7 @@
         </article>
         <article class="tile project-card" data-category="hardgoods" id="p-chair">
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-chair">
-            <div class="project-media project-media--cutout">
+            <div class="project-media project-media--cutout" data-model-lazy="chair" data-fit="0.95">
               <img src="hardgoods/assets/chair-finished.webp" alt="Finished dark wooden throne with a pointed, stepped back" loading="lazy" />
             </div>
             <div class="project-body">
@@ -249,6 +257,10 @@
               <span class="project-tag">hardgoods</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the photo or the 3D model">
+            <button type="button" data-view="photo" aria-pressed="true">photo</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
           <div class="tile-more" id="more-chair" hidden>
             <p>Built from slats and finished dark.</p>
             <div class="tile-gallery"><img src="hardgoods/assets/chair-finished-2.webp" alt="" loading="lazy" /><img src="hardgoods/assets/chair-model.webp" alt="" loading="lazy" /></div>
@@ -260,7 +272,7 @@
         </article>
         <article class="tile project-card" data-category="hardgoods" id="p-bag" data-ghost>
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-bag">
-            <div class="project-media project-media--cutout">
+            <div class="project-media project-media--cutout" data-model-lazy="bag" data-fit="0.95">
               <img src="hardgoods/assets/bag.webp" alt="Dark felt bag with a white grin, red eyes and a wavy strap" loading="lazy" />
             </div>
             <div class="project-body">
@@ -269,6 +281,10 @@
               <span class="project-tag">hardgoods</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the photo or the 3D model">
+            <button type="button" data-view="photo" aria-pressed="true">photo</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
           <div class="tile-more" id="more-bag" hidden>
             <p>Red and white face, wavy black and white strap.</p>
             <div class="tile-gallery"><img src="hardgoods/assets/bag-materials.webp" alt="" loading="lazy" /></div>
@@ -280,7 +296,7 @@
         </article>
         <article class="tile project-card" data-category="hardgoods" id="p-lamp">
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-lamp">
-            <div class="project-media project-media--cutout">
+            <div class="project-media project-media--cutout" data-model-lazy="lamp" data-fit="0.95">
               <img src="hardgoods/assets/lamp-lit.webp" alt="Finished wooden lamp glowing pink through its slats" loading="lazy" />
             </div>
             <div class="project-body">
@@ -289,6 +305,10 @@
               <span class="project-tag">hardgoods</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the photo or the 3D model">
+            <button type="button" data-view="photo" aria-pressed="true">photo</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
           <div class="tile-more" id="more-lamp" hidden>
             <p>Square plates with cross slots, long slats and a stepped roof.</p>
             <div class="tile-gallery"><img src="hardgoods/assets/lamp-parts.webp" alt="" loading="lazy" /><img src="hardgoods/assets/lamp-model.webp" alt="" loading="lazy" /></div>
@@ -300,7 +320,7 @@
         </article>
         <article class="tile project-card" data-category="hardgoods" id="p-backpack" data-ghost>
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-backpack">
-            <div class="project-media project-media--cutout">
+            <div class="project-media project-media--cutout" data-model-lazy="backpack" data-fit="0.95">
               <img src="hardgoods/assets/backpack-2.webp" alt="Black and blue backpack styled after Shiny Ash-Greninja, with a white star on the front and a red strap" loading="lazy" />
             </div>
             <div class="project-body">
@@ -309,6 +329,10 @@
               <span class="project-tag">hardgoods</span>
             </div>
           </button>
+          <div class="view-switch" role="group" aria-label="Show the photo or the 3D model">
+            <button type="button" data-view="photo" aria-pressed="true">photo</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
           <div class="tile-more" id="more-backpack" hidden>
             
             <div class="tile-gallery"><img src="hardgoods/assets/backpack-1.webp" alt="" loading="lazy" /><img src="hardgoods/assets/backpack-3.webp" alt="" loading="lazy" /><img src="hardgoods/assets/backpack-4.webp" alt="" loading="lazy" /></div>
@@ -332,6 +356,11 @@
           <li>Google APIs — OAuth2, Gmail, Calendar</li>
         </ul>
       </section>
+
+      <a class="tile tile--ball" href="#top" aria-label="Back to top">
+        <span class="ball-mark" aria-hidden="true"></span>
+        <span class="ball-label">back to top ↑</span>
+      </a>
 
     </div>
   </main>
@@ -360,9 +389,9 @@
     </figure>
   </div>
 
-  <script src="script.js?v=t3"></script>
+  <script src="script.js?v=t6"></script>
   <script src="assets/effects.js?v=t5"></script>
-  <script type="module" src="assets/3d/viewer3d.js?v=3d7"></script>
-  <script type="module" src="assets/3d/playground.js?v=3d7"></script>
+  <script type="module" src="assets/3d/viewer3d.js?v=3d8"></script>
+  <script type="module" src="assets/3d/playground.js?v=3d8"></script>
 </body>
 </html>
