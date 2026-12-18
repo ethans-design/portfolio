@@ -329,6 +329,27 @@ section + section {
   background: #0b1712;
 }
 
+/* Toybox: the 3D objects loose on the page (assets/3d/playground.js) */
+.toybox { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; }
+.toybox-tag {
+  position: fixed; left: 0; top: 0; z-index: 41;
+  padding: 4px 10px; border-radius: 999px;
+  background: #f2c879; color: #102019;
+  font-weight: 800; font-size: 0.85rem; text-transform: lowercase;
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.toybox-tag.is-on { opacity: 1; }
+html.toy-over, html.toy-over * { cursor: grab !important; }
+html.toy-grabbing, html.toy-grabbing * { cursor: grabbing !important; user-select: none; }
+.hop { display: inline-block; }
+.nav-drop { background: none; border: 0; font: inherit; cursor: pointer; }
+html:not(.toy-on) .nav-drop { display: none; }
+
+.project-media--3d { position: relative; cursor: grab; background: radial-gradient(ellipse 60% 70% at 50% 85%, #21402f 0%, #0f1f18 75%); }
+.project-media--3d.is-grabbing { cursor: grabbing; }
+.project-media--3d.is-3d img { display: none; }
+.project-media--3d canvas { display: block; width: 100%; height: 100%; }
+
 .project-media img {
   width: 100%;
   height: 100%;
