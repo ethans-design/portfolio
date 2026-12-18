@@ -10,11 +10,7 @@ import { BUILDERS } from './models.js';
 
 const ITEMS = [
   { key: 'chair', turn: 0.55, size: 5.2, mass: 4, href: 'hardgoods/index.html#chair' },
-  { key: 'lamp', turn: 0.5, size: 3.7, mass: 2.5, href: 'hardgoods/index.html#lamp' },
   { key: 'can', turn: -0.4, size: 2.6, mass: 0.6, round: true },
-  { key: 'dashboard', turn: 0.3, size: 2.9, mass: 1.2, href: 'hardgoods/index.html#dashboard' },
-  { key: 'backpack', turn: 0.45, size: 3.3, mass: 1.4, href: 'hardgoods/index.html#backpack' },
-  { key: 'bag', turn: 0.35, size: 3.2, mass: 0.8, href: 'hardgoods/index.html#bag' },
 ];
 // page things the objects can land on, and how each one reacts to a hit
 const SURFACES = [

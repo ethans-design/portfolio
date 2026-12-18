@@ -303,7 +303,8 @@ section {
 
 /* about */
 .tile--hello {
-  grid-column: 1 / span 6;
+  grid-column: 4 / span 6;
+  grid-row: 1;
   padding: 36px 40px;
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(242, 200, 121, 0.13), transparent 60%),
@@ -320,7 +321,8 @@ section {
 
 /* the photo is a round bubble */
 .tile.tile--photo {
-  grid-column: 7 / span 3;
+  grid-column: 1 / span 3;
+  grid-row: 1;
   justify-self: center;
   width: 100%;
   aspect-ratio: 1;
@@ -341,6 +343,8 @@ section {
 
 .tile.tile--links {
   grid-column: 10 / span 3;
+  grid-row: 1;
+  align-self: center;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -748,15 +752,16 @@ section {
   .bento { column-gap: 20px; }
   .tile, .tile.tile--links { grid-column: span 6; }
   .tile.tile--hello, .tile.tile--feature, .tile.tile--skills { grid-column: 1 / -1; grid-row: auto; }
-  .tile.tile--photo { grid-column: 1 / span 6; width: min(100%, 280px); }
-  .tile.tile--links { grid-column: 7 / span 6; align-self: center; }
+  .tile.tile--hello { grid-row: 1; }
+  .tile.tile--photo { grid-column: 1 / span 6; grid-row: 2; width: min(100%, 280px); }
+  .tile.tile--links { grid-column: 7 / span 6; grid-row: 2; align-self: center; }
   .tile.tile--head { grid-column: 1 / span 10; }
 }
 
 @media (max-width: 700px) {
   /* phones: one column that zig-zags left and right, so things drop down it */
   .bento { --r: 36px; grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
-  .tile, .tile.tile--hello, .tile.tile--feature, .tile.tile--skills, .tile.tile--links, .tile.tile--head, .tile.tile--photo { grid-column: 1 !important; width: 100%; justify-self: center; }
+  .tile, .tile.tile--hello, .tile.tile--feature, .tile.tile--skills, .tile.tile--links, .tile.tile--head, .tile.tile--photo { grid-column: 1 !important; grid-row: auto !important; width: 100%; justify-self: center; }
   .bento > .tile.is-shifted { width: 84%; }
   .tile { padding: 24px 24px; }
   .tile.tile--hello { width: 100%; padding: 30px 26px; }
