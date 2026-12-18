@@ -9,21 +9,18 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { BUILDERS } from './models.js';
 
 const ITEMS = [
-  { key: 'chair', size: 5.2, mass: 4, href: 'hardgoods/index.html#chair' },
-  { key: 'lamp', size: 3.7, mass: 2.5, href: 'hardgoods/index.html#lamp' },
-  { key: 'can', size: 2.6, mass: 0.6, round: true },
-  { key: 'dashboard', size: 2.9, mass: 1.2, href: 'hardgoods/index.html#dashboard' },
-  { key: 'backpack', size: 3.3, mass: 1.4, href: 'hardgoods/index.html#backpack' },
-  { key: 'bag', size: 3.2, mass: 0.8, href: 'hardgoods/index.html#bag' },
+  { key: 'chair', turn: 0.55, size: 5.2, mass: 4, href: 'hardgoods/index.html#chair' },
+  { key: 'lamp', turn: 0.5, size: 3.7, mass: 2.5, href: 'hardgoods/index.html#lamp' },
+  { key: 'can', turn: -0.4, size: 2.6, mass: 0.6, round: true },
+  { key: 'dashboard', turn: 0.3, size: 2.9, mass: 1.2, href: 'hardgoods/index.html#dashboard' },
+  { key: 'backpack', turn: 0.45, size: 3.3, mass: 1.4, href: 'hardgoods/index.html#backpack' },
+  { key: 'bag', turn: 0.35, size: 3.2, mass: 0.8, href: 'hardgoods/index.html#bag' },
 ];
 // page things the objects can land on, and how each one reacts to a hit
 const SURFACES = [
   ['main h1', 'letters'],
-  ['.about-text p', 'words'],
   ['.about-photo', 'spin'],
   ['.project-card', 'wobble'],
-  ['.filter', 'pop'],
-  ['.skills-list li', 'pop'],
 ];
 
 function splitText(el, mode) {
@@ -59,16 +56,16 @@ function react(el, kind, clientX, strength) {
       const f = (1 - d / reach) * k;
       s.animate([
         { transform: 'translateY(0) rotate(0)' },
-        { transform: `translateY(${-(kind === 'letters' ? 34 : 16) * f}px) rotate(${(Math.random() - 0.5) * 30 * f}deg)`, offset: 0.35 },
+        { transform: `translateY(${-18 * f}px) rotate(${(Math.random() - 0.5) * 12 * f}deg)`, offset: 0.35 },
         { transform: 'translateY(0) rotate(0)' },
-      ], { duration: 520 + Math.random() * 160, delay: d * 0.9, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      ], { duration: 560, delay: d * 0.6, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     });
   } else if (kind === 'spin') {
     el.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${Math.random() < 0.5 ? 360 : -360}deg)` }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)' });
   } else if (kind === 'wobble') {
     const r = el.getBoundingClientRect();
     const side = clientX < r.left + r.width / 2 ? -1 : 1;
-    const a = 4 * k * side;
+    const a = 2.5 * k * side;
     el.animate([
       { rotate: '0deg', scale: '1' }, { rotate: `${a}deg`, scale: `${1 - 0.03 * k}` },
       { rotate: `${-a * 0.6}deg` }, { rotate: `${a * 0.3}deg` }, { rotate: '0deg', scale: '1' },
@@ -111,12 +108,19 @@ function start() {
   camera.position.z = 60;
 
   // physics, in a thin slab the size of the screen: y = 0 is the bottom edge
-  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -55, 0) });
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -45, 0) });
   world.allowSleep = true;
+  world.solver.iterations = 20;
   const stuff = new CANNON.Material('stuff');
   const hard = new CANNON.Material('hard');
-  world.addContactMaterial(new CANNON.ContactMaterial(stuff, stuff, { friction: 0.35, restitution: 0.4 }));
-  world.addContactMaterial(new CANNON.ContactMaterial(stuff, hard, { friction: 0.45, restitution: 0.45 }));
+  // stiff, well-damped contacts: a couple of clean bounces, then rest without buzzing
+  const cm = (a, b, friction, restitution) => world.addContactMaterial(new CANNON.ContactMaterial(a, b, {
+    friction, restitution,
+    contactEquationStiffness: 5e6, contactEquationRelaxation: 4,
+    frictionEquationStiffness: 5e6, frictionEquationRelaxation: 4,
+  }));
+  cm(stuff, stuff, 0.5, 0.15);
+  cm(stuff, hard, 0.6, 0.3);
   const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: hard, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
   const floor = plane(-Math.PI / 2, 0), ceil = plane(Math.PI / 2, 0);
   const left = plane(0, Math.PI / 2), right = plane(0, -Math.PI / 2);
@@ -142,7 +146,12 @@ function start() {
 
   // the objects
   ITEMS.forEach((item) => {
-    const { group } = BUILDERS[item.key]();
+    const { group: model } = BUILDERS[item.key]();
+    // each object keeps a fixed three-quarter view toward you and only tumbles in the
+    // screen's plane, so it always reads clearly and never ends up edge-on
+    const group = new THREE.Group();
+    group.add(model);
+    group.rotation.set(0.12, item.turn, 0);
     const box = new THREE.Box3();
     group.updateMatrixWorld(true);
     group.traverse((o) => { if (o.isMesh && !o.userData.noCollide) box.expandByObject(o); });
@@ -155,19 +164,37 @@ function start() {
     scene.add(holder);
     const half = size.clone().multiplyScalar(k / 2);
     ZH = Math.max(ZH, Math.max(half.x, half.z) + 0.05);
-    const body = new CANNON.Body({ mass: item.mass, material: stuff, linearDamping: 0.03, angularDamping: 0.15, sleepSpeedLimit: 0.2, sleepTimeLimit: 0.8 });
-    if (item.round) body.addShape(new CANNON.Cylinder(Math.max(half.x, half.z), Math.max(half.x, half.z), half.y * 2, 16));
-    else if (item.key === 'chair') {
-      // chair: the seat block plus the tall back, so it doesn't float on its own bounding box
-      const seatH = half.y * 0.45, backD = half.z * 0.18;
-      body.addShape(new CANNON.Box(new CANNON.Vec3(half.x, seatH, half.z)), new CANNON.Vec3(0, -half.y + seatH, 0));
-      body.addShape(new CANNON.Box(new CANNON.Vec3(half.x * 0.85, half.y, backD)), new CANNON.Vec3(0, 0, -half.z + backD));
-    } else body.addShape(new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)));
+    const body = new CANNON.Body({ mass: item.mass, material: stuff, linearDamping: 0.08, angularDamping: 0.35, sleepSpeedLimit: 0.4, sleepTimeLimit: 0.5 });
+    // stay in the screen's plane and only turn like a picture frame: reads cleanly, no wobble
+    body.linearFactor.set(1, 1, 0);
+    body.angularFactor.set(0, 0, 1);
+    body.addShape(new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)));
     world.addBody(body);
     const obj = { item, holder, body, half };
     holder.traverse((o) => { if (o.isMesh) { o.userData.obj = obj; pickables.push(o); } });
     objects.push(obj);
     body.addEventListener('collide', (e) => onHit(obj, e));
+  });
+
+  // toys that land on their side slowly roll back up onto their feet, like weebles,
+  // so the page ends up tidy instead of a pile of things lying edge-on
+  world.addEventListener('preStep', () => {
+    objects.forEach((o) => {
+      const b = o.body;
+      if (o === held || b.velocity.length() > 5) return;
+      let ang = 2 * Math.atan2(b.quaternion.z, b.quaternion.w);
+      ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+      if (Math.abs(ang) < 0.02 && Math.abs(b.angularVelocity.z) < 0.05) return;
+      // keep a tipped toy awake until it's back up (it gives up after a few seconds)
+      const now = performance.now();
+      if (Math.abs(ang) > 0.15) {
+        o.tippedSince ??= now;
+        if (now - o.tippedSince > 4000) return;
+        if (b.sleepState !== CANNON.Body.AWAKE) b.wakeUp();
+      } else o.tippedSince = null;
+      if (b.sleepState === CANNON.Body.SLEEPING) return;
+      b.torque.z += b.inertia.z * (-70 * ang - 12 * b.angularVelocity.z);
+    });
   });
 
   // page surfaces: thin kinematic shelves on top of each element, kept in step with scrolling
@@ -177,44 +204,82 @@ function start() {
     const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape: new CANNON.Box(new CANNON.Vec3(1, 0.2, 1)) });
     body.position.set(-999, -999, 0);
     world.addBody(body);
-    const s = { el, kind, body, on: false, w: 0, lastHit: 0 };
+    const s = { el, kind, body, on: false, w: 0, lastHit: 0, riders: [], riding: false };
     body.shelf = s;
     shelves.push(s);
   }));
-  function syncShelves(dt) {
-    shelves.forEach((s) => {
-      const r = s.el.getBoundingClientRect();
-      const topY = (window.innerHeight - r.top) / U;
-      const w = r.width / U / 2;
-      const visible = r.width > 0 && r.height > 0 && topY > 0.3 && topY < VH - 0.3;
-      if (!visible) {
-        if (s.on) { s.on = false; s.body.position.set(-999, -999, 0); s.body.velocity.set(0, 0, 0); }
-        return;
-      }
-      if (Math.abs(w - s.w) > 0.01) {
-        s.body.shapes[0].halfExtents.set(w, 0.2, ZH);
-        s.body.shapes[0].updateConvexPolyhedronRepresentation();
-        s.body.updateBoundingRadius();
-        s.body.aabbNeedsUpdate = true;
-        s.w = w;
-      }
-      const x = (r.left + r.width / 2) / U, y = topY - 0.2;
-      if (s.on && dt > 0) s.body.velocity.set((x - s.body.position.x) / dt, (y - s.body.position.y) / dt, 0);
-      else s.body.velocity.set(0, 0, 0);
-      s.body.position.set(x, y, 0);
-      if (!s.on) { s.on = true; objects.forEach((o) => o.body.wakeUp()); }
+  // Scrolling: things resting on a surface ride along with it, surfaces with nothing on
+  // them step aside so they never shove into anything, and they come back once the
+  // page stops, only where they're clear. Nothing gets flung.
+  let scrollingUntil = 0;
+  const park = (sh) => { sh.on = false; sh.body.position.set(-999, -999, 0); sh.body.aabbNeedsUpdate = true; sh.riders = []; };
+  function ridersOf(sh) {
+    const top = sh.body.position.y + 0.2;
+    return objects.filter((o) => {
+      if (o === held) return false;
+      o.body.updateAABB();
+      const lb = o.body.aabb.lowerBound, ub = o.body.aabb.upperBound;
+      return Math.abs(lb.y - top) < 0.4 && lb.x < sh.body.position.x + sh.w && ub.x > sh.body.position.x - sh.w;
     });
   }
-  // scrolling moves the shelves; wake everything so riders follow and fallers fall
-  let scrolled = false;
-  window.addEventListener('scroll', () => { scrolled = true; }, { passive: true });
+  function clearOf(sh) {
+    sh.body.updateAABB();
+    return !objects.some((o) => { o.body.updateAABB(); return o.body.aabb.overlaps(sh.body.aabb); });
+  }
+  function syncShelves() {
+    const scrolling = performance.now() < scrollingUntil;
+    shelves.forEach((sh) => {
+      const r = sh.el.getBoundingClientRect();
+      const topY = (window.innerHeight - r.top) / U;
+      const w = r.width / U / 2;
+      const visible = r.width > 0 && r.height > 0 && topY > 0.6 && topY < VH - 0.6;
+      if (!visible) {
+        if (sh.on) { sh.riders.forEach((o) => { o.body.velocity.set(0, 0, 0); o.body.wakeUp(); }); park(sh); }
+        return;
+      }
+      if (Math.abs(w - sh.w) > 0.01) {
+        sh.body.shapes[0].halfExtents.set(w, 0.2, ZH);
+        sh.body.shapes[0].updateConvexPolyhedronRepresentation();
+        sh.body.updateBoundingRadius();
+        sh.w = w;
+      }
+      const x = (r.left + r.width / 2) / U, y = topY - 0.2;
+      if (sh.on) {
+        const dx = x - sh.body.position.x, dy = y - sh.body.position.y;
+        if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) {
+          if (!scrolling) { sh.riding = false; sh.riders = []; }
+          return;
+        }
+        if (!sh.riding) { sh.riders = ridersOf(sh); sh.riding = true; }
+        if (!sh.riders.length) { park(sh); return; }
+        sh.riders.forEach(({ body }) => {
+          body.position.x += dx; body.position.y += dy;
+          body.previousPosition.copy(body.position);
+          body.interpolatedPosition.copy(body.position);
+          body.velocity.set(0, 0, 0); body.angularVelocity.set(0, 0, 0);
+          body.aabbNeedsUpdate = true;
+        });
+      } else {
+        if (scrolling) return;
+        sh.body.position.set(x, y, 0);
+        sh.body.aabbNeedsUpdate = true;
+        if (!clearOf(sh)) { park(sh); return; }
+        sh.on = true;
+      }
+      sh.body.position.set(x, y, 0);
+      sh.body.velocity.set(0, 0, 0);
+      sh.body.aabbNeedsUpdate = true;
+      if (!scrolling) { sh.riding = false; sh.riders = []; }
+    });
+  }
+  window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 200; }, { passive: true });
 
   function onHit(obj, e) {
     const s = e.body.shelf;
     if (!s) return;
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
     const now = performance.now();
-    if (v < 6 || now - s.lastHit < 250) return;
+    if (v < 9 || now - s.lastHit < 500) return;
     s.lastHit = now;
     react(s.el, s.kind, obj.body.position.x * U, v);
   }
@@ -223,11 +288,12 @@ function start() {
     const order = objects.map((_, i) => i).sort(() => Math.random() - 0.5);
     order.forEach((idx, j) => {
       const { body, half } = objects[idx];
+      objects[idx].tippedSince = null;
       const pad = Math.max(half.x, half.y) + 0.3;
       body.position.set(pad + Math.random() * Math.max(0.1, VW - pad * 2), VH + 3 + j * 3.5, 0);
-      body.quaternion.setFromEuler(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-      body.velocity.set((Math.random() - 0.5) * 6, 0, 0);
-      body.angularVelocity.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+      body.quaternion.setFromEuler(0, 0, (Math.random() - 0.5) * 0.5);
+      body.velocity.set((Math.random() - 0.5) * 4, 0, 0);
+      body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 1.2);
       body.wakeUp();
     });
   }
@@ -240,6 +306,7 @@ function start() {
   hand.collisionResponse = false;
   world.addBody(hand);
   let joint = null, held = null, hovered = null, downAt = null;
+  const trail = [];
   function pick(x, y) {
     ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -260,8 +327,11 @@ function start() {
     const local = b.pointToLocalFrame(new CANNON.Vec3(hit.point.x, hit.point.y, b.position.z));
     joint = new CANNON.PointToPointConstraint(b, local, hand, new CANNON.Vec3(0, 0, 0), 500 * b.mass);
     world.addConstraint(joint);
-    b.angularDamping = 0.7;
+    b.angularDamping = 0.95;
+    b.linearDamping = 0.4;
     b.wakeUp();
+    trail.length = 0;
+    trail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
     document.documentElement.classList.add('toy-grabbing');
     tag.classList.remove('is-on');
   });
@@ -271,6 +341,9 @@ function start() {
 
   window.addEventListener('pointermove', (e) => {
     if (held) {
+      const now = performance.now();
+      trail.push({ x: e.clientX, y: e.clientY, t: now });
+      while (trail.length > 2 && now - trail[0].t > 80) trail.shift();
       const [x, y] = toWorld(e.clientX, e.clientY);
       hand.position.set(THREE.MathUtils.clamp(x, 0.2, VW - 0.2), THREE.MathUtils.clamp(y, 0.2, VH + 6), 0);
       return;
@@ -291,10 +364,20 @@ function start() {
     world.removeConstraint(joint);
     joint = null;
     const b = held.body;
-    b.angularDamping = 0.15;
-    const v = b.velocity, max = 45, len = v.length();
-    if (len > max) v.scale(max / len, v);
-    v.z = 0;
+    b.angularDamping = 0.35;
+    b.linearDamping = 0.08;
+    held.tippedSince = null;
+    // throw with the pointer's own recent speed, so the same flick always throws the same
+    const first = trail[0], last = trail[trail.length - 1];
+    const span = first && last ? (last.t - first.t) / 1000 : 0;
+    const stale = last ? performance.now() - last.t > 60 : true;
+    if (span > 0.012 && !stale) {
+      let vx = (last.x - first.x) / span / U, vy = -(last.y - first.y) / span / U;
+      const len = Math.hypot(vx, vy), max = 30;
+      if (len > max) { vx *= max / len; vy *= max / len; }
+      b.velocity.set(vx * 0.85, vy * 0.85, 0);
+      b.angularVelocity.set(0, 0, THREE.MathUtils.clamp(-vx * 0.06, -4, 4));
+    } else { b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
     const tapped = e && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 5 && performance.now() - downAt.t < 260;
     if (tapped && e.detail >= 2) {
       if (held.item.href) window.location.href = held.item.href;
@@ -313,26 +396,24 @@ function start() {
 
   window.addEventListener('resize', resize);
   resize();
-  syncShelves(0);
+  syncShelves();
   drop();
-  document.querySelectorAll('[data-drop-again]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); drop(); }));
 
   const timer = new THREE.Timer();
   let needsRender = true;
   renderer.setAnimationLoop(() => {
     timer.update();
     const dt = Math.min(timer.getDelta(), 1 / 20);
-    syncShelves(dt);
-    if (scrolled) { objects.forEach((o) => o.body.wakeUp()); scrolled = false; }
-    world.step(1 / 60, dt, 4);
+    syncShelves();
+    world.step(1 / 120, dt, 8);
     let moving = !!held;
     objects.forEach(({ holder, body }) => {
       if (body.position.y < -4 || body.position.x < -4 || body.position.x > VW + 4) {
         body.position.set(VW / 2, VH + 3, 0); body.velocity.set(0, 0, 0); body.wakeUp();
       }
       if (body.sleepState !== CANNON.Body.SLEEPING) moving = true;
-      holder.position.copy(body.position);
-      holder.quaternion.copy(body.quaternion);
+      holder.position.copy(body.interpolatedPosition);
+      holder.quaternion.copy(body.interpolatedQuaternion);
     });
     if (moving || needsRender) { renderer.render(scene, camera); needsRender = false; }
   });
@@ -347,6 +428,8 @@ function start() {
         return [o.body.position.x * U, window.innerHeight - o.body.position.y * U, o.body.position.y];
       },
       drop,
+      speeds: () => objects.map((o) => o.body.velocity.length()),
+      state: () => objects.map((o) => [o.item.key, +(2 * Math.atan2(o.body.quaternion.z, o.body.quaternion.w)).toFixed(2), +o.body.position.y.toFixed(2), +o.body.angularVelocity.z.toFixed(2), o.body.sleepState]),
     };
   }
 }
