@@ -215,8 +215,8 @@ section {
 
 .bento {
   --r: 46px;
-  /* a loose 12 column grid: tiles sit at different heights and nudges
-     (script.js sets --dy, --dx, --rot) so they read like floating platforms */
+  /* an even 12 column grid; script.js lines the project tiles up in rows and
+     shifts every other row by half a tile, which leaves gaps to fall through */
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: 26px;
@@ -231,15 +231,50 @@ section {
   border-radius: var(--r);
   padding: 30px 34px;
   min-width: 0;
-  margin-top: var(--dy, 0px);
-  translate: var(--dx, 0px) 0;
-  rotate: var(--rot, 0deg);
   grid-column: span 4;
   /* soft bubble: a lit top edge and a floating shadow */
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.05), inset 0 -6px 16px rgba(0, 0, 0, 0.18), 0 18px 34px -22px rgba(0, 0, 0, 0.6);
   /* lift and tilt toward the cursor (assets/effects.js sets --rx, --ry, --lift) */
   transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s, border-color 0.3s, background 0.3s;
+}
+
+/* bubbles pop in with a little overshoot (assets/effects.js adds .is-popped) */
+.pop-on .bento > .tile:not(.is-popped) {
+  opacity: 0;
+  scale: 0.92;
+}
+
+.pop-on .bento > .tile.is-popped {
+  animation: bubble-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--pop-delay, 0ms) both;
+}
+
+@keyframes bubble-pop {
+  from { opacity: 0; scale: 0.92; }
+  to { opacity: 1; scale: 1; }
+}
+
+.project-card:not(.is-open) .project-link:active {
+  scale: 0.985;
+  transition: scale 0.1s;
+}
+
+/* solid bubbles hold the toys: a soft gold light along the top edge.
+   soft bubbles (data-ghost) let them fall through: a little lighter, no top light */
+.tile:not([data-ghost]) {
+  border-top-color: rgba(242, 200, 121, 0.28);
+}
+
+.tile[data-ghost] {
+  background: rgba(25, 45, 36, 0.62);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 34px -24px rgba(0, 0, 0, 0.5);
+}
+
+.tile[data-ghost].is-passing {
+  border-color: rgba(242, 200, 121, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(242, 200, 121, 0.18), 0 0 34px -6px rgba(242, 200, 121, 0.28);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .tile.is-tilting {
@@ -268,18 +303,15 @@ section {
 
 /* about */
 .tile--hello {
-  grid-column: 1 / span 7;
-  grid-row: span 2;
-  padding: 44px 46px;
+  grid-column: 1 / span 6;
+  padding: 36px 40px;
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(242, 200, 121, 0.13), transparent 60%),
     var(--card);
 }
 
 .tile--hello h1 {
-  font-size: clamp(2.2rem, 4vw, 3.3rem);
-  line-height: 1.05;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .tile--hello p + p {
@@ -288,9 +320,9 @@ section {
 
 /* the photo is a round bubble */
 .tile.tile--photo {
-  grid-column: 8 / span 4;
+  grid-column: 7 / span 3;
   justify-self: center;
-  width: min(100%, 300px);
+  width: 100%;
   aspect-ratio: 1;
   padding: 0;
   overflow: hidden;
@@ -308,7 +340,7 @@ section {
 }
 
 .tile.tile--links {
-  grid-column: 9 / span 4;
+  grid-column: 10 / span 3;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -356,7 +388,7 @@ section {
 
 /* projects heading tile */
 .tile.tile--head {
-  grid-column: 2 / span 7;
+  grid-column: 1 / span 7;
   border-radius: 999px;
   display: flex;
   align-items: center;
@@ -364,7 +396,7 @@ section {
   gap: 20px;
   flex-wrap: wrap;
   padding: 18px 20px 18px 36px;
-  margin-top: calc(10px + var(--dy, 0px));
+  margin-top: 16px;
 }
 
 .tile--head h1 {
@@ -517,10 +549,7 @@ section {
 
 /* expanded in place */
 .tile.project-card.is-open {
-  grid-column: 1 / -1;
-  margin-top: 0;
-  translate: none;
-  rotate: none;
+  grid-column: 1 / -1 !important;
   grid-row: auto;
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -643,15 +672,16 @@ section {
   .bento { column-gap: 20px; }
   .tile, .tile.tile--links { grid-column: span 6; }
   .tile.tile--hello, .tile.tile--feature, .tile.tile--skills { grid-column: 1 / -1; grid-row: auto; }
-  .tile.tile--photo { grid-column: span 6; width: min(100%, 260px); }
+  .tile.tile--photo { grid-column: 1 / span 6; width: min(100%, 280px); }
+  .tile.tile--links { grid-column: 7 / span 6; align-self: center; }
   .tile.tile--head { grid-column: 1 / span 10; }
 }
 
 @media (max-width: 700px) {
   /* phones: one column that zig-zags left and right, so things drop down it */
   .bento { --r: 36px; grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
-  .tile, .tile.tile--hello, .tile.tile--feature, .tile.tile--skills, .tile.tile--links, .tile.tile--head, .tile.tile--photo { grid-column: 1; width: 90%; justify-self: start; }
-  .bento > .tile:nth-child(even) { justify-self: end; }
+  .tile, .tile.tile--hello, .tile.tile--feature, .tile.tile--skills, .tile.tile--links, .tile.tile--head, .tile.tile--photo { grid-column: 1 !important; width: 100%; justify-self: center; }
+  .bento > .tile.is-shifted { width: 84%; }
   .tile { padding: 24px 24px; }
   .tile.tile--hello { width: 100%; padding: 30px 26px; }
   .tile.tile--photo { width: 62%; }

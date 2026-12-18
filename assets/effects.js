@@ -77,6 +77,20 @@
     });
   }
 
+  // ---- Bubbles pop in as they scroll into view ----
+  const pops = document.querySelectorAll('.bento > .tile');
+  if (pops.length && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('pop-on');
+    const po = new IntersectionObserver(entries => {
+      entries.filter(e => e.isIntersecting).forEach((e, i) => {
+        e.target.style.setProperty('--pop-delay', `${i * 70}ms`);
+        e.target.classList.add('is-popped');
+        po.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    pops.forEach(t => po.observe(t));
+  }
+
   // ---- Clip-path reveal on the homepage card photos ----
   const media = document.querySelectorAll('.project-media');
   if (media.length && 'IntersectionObserver' in window) {

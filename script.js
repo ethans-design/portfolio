@@ -30,32 +30,42 @@ filters.forEach(btn => {
   });
 });
 
-// Scatter the tiles like floating platforms: each visible tile gets its own height,
-// nudge and tilt from a fixed sequence, so the layout is playful but never changes on reload
+// Line the project tiles up in even rows. Every other row is shifted half a tile and
+// leaves a gap at each end, so the grid stays tidy but has holes things can drop through.
 const tiles = [...document.querySelectorAll('.bento > .tile')];
-const DY = [0, 46, 12, 70, 28, 0, 58, 20, 84, 36, 6, 64];
-const DX = [0, -14, 18, -6, 12, -20, 8, 16, -10, 4, -16, 10];
-const ROT = [-0.8, 1.4, -1.2, 0.6, -1.6, 1, -0.4, 1.6, -1, 0.8, -1.4, 0.3];
-function scatter() {
-  const phone = window.innerWidth <= 700;
-  let i = 0;
-  tiles.forEach(t => {
-    if (t.hidden || t.classList.contains('is-open')) return;
-    const k = i++ % DY.length;
-    const dy = t.classList.contains('tile--hello') ? 0 : DY[k] * (phone ? 0.3 : 1);
-    t.style.setProperty('--dy', `${dy}px`);
-    t.style.setProperty('--dx', `${phone ? 0 : DX[k]}px`);
-    t.style.setProperty('--rot', `${ROT[k] * (phone ? 0.7 : 1)}deg`);
+const flow = [...document.querySelectorAll('.bento > .project-card, .bento > .tile--skills')];
+function layout() {
+  const w = window.innerWidth;
+  if (w <= 700) {
+    // phones: one column; the tiles in the shifted rows are a little narrower
+    flow.forEach(t => t.style.gridColumn = '');
+    let k = 0;
+    flow.forEach(t => { if (!t.hidden) t.classList.toggle('is-shifted', k++ % 3 === 1); });
+    return;
+  }
+  flow.forEach(t => t.classList.remove('is-shifted'));
+  const unit = w <= 1000 ? 6 : 4;      // normal tile width in columns
+  let row = 0, col = 1, end = 12;
+  const newRow = () => { row++; const brick = row % 2 === 1; col = brick ? 1 + unit / 2 : 1; end = brick ? 12 - unit / 2 : 12; };
+  row = -1; newRow();
+  flow.forEach(t => {
+    if (t.hidden) return;
+    let span = t.classList.contains('tile--feature') || t.classList.contains('tile--skills') ? Math.min(12, unit * 2) : unit;
+    if (col + span - 1 > end) newRow();
+    if (col + span - 1 > end) { newRow(); }   // a wide tile skips to a full row
+    if (col + span - 1 > end) span = end - col + 1;
+    t.style.gridColumn = `${col} / span ${span}`;
+    col += span;
   });
 }
-scatter();
-window.addEventListener('resize', scatter);
+layout();
+window.addEventListener('resize', layout);
 
 // Tiles glide to their new spots when the grid changes (view transitions where supported)
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 tiles.forEach((t, i) => { t.style.viewTransitionName = `tile-${i}`; });
 function reflow(change) {
-  const run = () => { change(); scatter(); };
+  const run = () => { change(); layout(); };
   if (!document.startViewTransition || calm.matches) { run(); return; }
   document.startViewTransition(run);
 }
