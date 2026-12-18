@@ -274,10 +274,11 @@ function buildDashboard() {
     led.position.set(-2.2 + i * 0.63, H / 2 - 0.95, 0.14);
     g.add(led);
   }
-  // clamp mount on the back
-  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.8, 24), shell);
-  mount.rotation.x = Math.PI / 2; mount.position.set(0, -1, -D - 0.9);
-  g.add(mount);
+  // solid back panel closing the enclosure
+  const backShape = new THREE.Shape(s.getPoints());
+  const backPanel = new THREE.Mesh(new THREE.ExtrudeGeometry(backShape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 }), shell);
+  backPanel.position.z = -D - 0.3;
+  g.add(backPanel);
   g.position.y = H / 2;
   const wrap = new THREE.Group(); wrap.add(g);
   return { group: wrap, view: { polar: 1.4, azimuth: 0.35 } };
