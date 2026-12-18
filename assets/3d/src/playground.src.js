@@ -223,7 +223,7 @@ function start() {
     if (kind === 'letters' || kind === 'words') splitText(el, kind);
     if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => splitText(h, 'letters'));
     if (el.hasAttribute('data-ghost')) { ghosts.push({ el, until: 0 }); return; }
-    const round = el.classList.contains('tile--photo');
+    const round = el.classList.contains('tile--photo') || el.classList.contains('tile--ball');
     const shape = round ? new CANNON.Sphere(1) : new CANNON.Box(new CANNON.Vec3(1, 0.2, 1));
     const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape });
     body.position.set(-999, -999, 0);

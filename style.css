@@ -659,6 +659,82 @@ section {
   background: rgba(242, 200, 121, 0.12);
 }
 
+/* photo / 3D switch: a small pill in the tile's corner */
+.view-switch {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(16, 32, 25, 0.82);
+  border: 1px solid rgba(242, 200, 121, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.view-switch button {
+  min-width: 46px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.8rem;
+  transition: background 0.2s, color 0.2s;
+}
+
+.view-switch button:hover { color: var(--gold); }
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--bg);
+}
+
+.project-card.is-open .view-switch {
+  right: auto;
+  left: 24px;
+  top: 24px;
+}
+
+/* the bubble at the bottom: a second ball for the toys, and a way back up */
+.tile.tile--ball {
+  justify-self: center;
+  width: min(100%, 230px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--gold);
+  align-self: center;
+}
+
+.ball-mark {
+  width: 46%;
+  aspect-ratio: 400 / 294;
+  background: currentColor;
+  -webkit-mask: url("assets/EthanFace-mark.png") center / contain no-repeat;
+  mask: url("assets/EthanFace-mark.png") center / contain no-repeat;
+}
+
+.ball-label {
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--text);
+  transition: color 0.2s;
+}
+
+.tile--ball:hover .ball-label { color: var(--gold); }
+
 /* skills */
 .tile.tile--skills {
   grid-column: span 8;
@@ -685,6 +761,7 @@ section {
   .tile { padding: 24px 24px; }
   .tile.tile--hello { width: 100%; padding: 30px 26px; }
   .tile.tile--photo { width: 62%; }
+  .tile.tile--ball { width: 50%; justify-self: center !important; }
   .tile.tile--head { margin-top: 10px; padding: 14px 14px 14px 24px; }
   .tile.project-card.is-open { width: 100%; }
   .tile--feature:not(.is-open) .project-link { min-height: 360px; }
@@ -710,7 +787,10 @@ html.toy-grabbing, html.toy-grabbing * { cursor: grabbing !important; user-selec
 
 .project-media--3d { position: relative; cursor: grab; background: radial-gradient(ellipse 60% 70% at 50% 85%, #21402f 0%, #0f1f18 75%); }
 .project-media--3d.is-grabbing { cursor: grabbing; }
-.project-media--3d.is-3d img { display: none; }
+.project-media.view-3d.is-3d img { display: none; }
+.project-media:not(.view-3d) canvas { display: none !important; }
+.project-media[data-model-lazy].view-3d { cursor: grab; }
+.project-media[data-model-lazy].view-3d canvas { display: block; width: 100%; height: 100%; }
 .project-media--3d canvas { display: block; width: 100%; height: 100%; }
 
 @media (max-width: 700px) { .content { padding: 20px 14px 80px; } }

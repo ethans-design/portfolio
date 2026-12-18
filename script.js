@@ -33,14 +33,14 @@ filters.forEach(btn => {
 // Line the project tiles up in even rows. Every other row is shifted half a tile and
 // leaves a gap at each end, so the grid stays tidy but has holes things can drop through.
 const tiles = [...document.querySelectorAll('.bento > .tile')];
-const flow = [...document.querySelectorAll('.bento > .project-card, .bento > .tile--skills')];
+const flow = [...document.querySelectorAll('.bento > .project-card, .bento > .tile--skills, .bento > .tile--ball')];
 function layout() {
   const w = window.innerWidth;
   if (w <= 700) {
     // phones: one column; the tiles in the shifted rows are a little narrower
     flow.forEach(t => t.style.gridColumn = '');
     let k = 0;
-    flow.forEach(t => { if (!t.hidden) t.classList.toggle('is-shifted', k++ % 3 === 1); });
+    flow.forEach(t => { if (!t.hidden && !t.classList.contains('tile--ball')) t.classList.toggle('is-shifted', k++ % 3 === 1); });
     return;
   }
   flow.forEach(t => t.classList.remove('is-shifted'));
@@ -50,6 +50,8 @@ function layout() {
   row = -1; newRow();
   flow.forEach(t => {
     if (t.hidden) return;
+    // skills and the bottom ball always share a fresh, full row, like the about row up top
+    if (t.classList.contains('tile--skills') && (row % 2 === 1 || col !== 1)) { newRow(); if (row % 2 === 1) newRow(); }
     let span = t.classList.contains('tile--feature') || t.classList.contains('tile--skills') ? Math.min(12, unit * 2) : unit;
     if (col + span - 1 > end) newRow();
     if (col + span - 1 > end) { newRow(); }   // a wide tile skips to a full row
@@ -361,3 +363,20 @@ if (trail && ridgePath) {
     requestAnimationFrame(tick);
   }
 }
+
+// Photo / 3D switches on the product tiles: the model only loads the first time it's asked for
+document.querySelectorAll('.view-switch').forEach(sw => {
+  const media = sw.closest('.project-card').querySelector('.project-media');
+  sw.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    e.stopPropagation();
+    const to3d = btn.dataset.view === '3d';
+    sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    media.classList.toggle('view-3d', to3d);
+    if (to3d && !media.dataset.model && media.dataset.modelLazy) {
+      media.dataset.model = media.dataset.modelLazy;
+      document.dispatchEvent(new CustomEvent('mount-model', { detail: media }));
+    }
+  });
+});
