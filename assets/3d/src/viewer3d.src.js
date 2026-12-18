@@ -182,7 +182,7 @@ function buildLamp() {
   const g = new THREE.Group();
   const wood = mat(0xffffff, 0.7, 0, { map: woodTexture('#3e2a1d', '#24170f', '#6a4c36') });
   const glowMat = new THREE.MeshStandardMaterial({ color: 0xffb8ac, emissive: 0xff6a64, emissiveIntensity: 1.5, roughness: 0.6 });
-  const S = 5.2, H = 7.0, t = 0.16;
+  const S = 5.2, H = 8.2, t = 0.16;
   g.add(box(S + 0.5, t, S + 0.5, wood, 0, t / 2, 0));               // base plate
   g.add(box(S - 0.4, H - 0.2, S - 0.4, glowMat, 0, t + H / 2, 0));  // diffuser
   // four wide boards per side with glowing gaps
@@ -224,15 +224,15 @@ function drivingScreen() {
   for (let i = 0; i < segs; i++) {
     const a0 = Math.PI + (i / segs) * Math.PI + 0.012, a1 = Math.PI + ((i + 1) / segs) * Math.PI - 0.012;
     const f = i / (segs - 1);
-    x.fillStyle = f < 0.12 ? '#ff4a3d' : f > 0.86 ? '#ff4a3d' : f > 0.7 ? '#4f8dff' : f < 0.4 ? '#3ad6d0' : '#3aa8f0';
+    x.fillStyle = f < 0.6 ? '#35e04f' : f < 0.82 ? '#ffd21f' : '#ff3b2a';
     x.beginPath(); x.arc(cx, cy, r1, a0, a1); x.arc(cx, cy, r0, a1, a0, true); x.closePath(); x.fill();
   }
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.fillStyle = '#ffffff'; x.font = '900 230px Arial, sans-serif'; x.fillText('N', cx, 360);
-  x.font = '800 96px Arial, sans-serif'; x.fillStyle = '#e9f2f5'; x.fillText('0', 290, 330);
-  x.font = '700 30px Arial, sans-serif'; x.fillStyle = '#9fe3e0'; x.fillText('SPEED', 290, 372);
-  x.font = '800 46px Courier New, monospace'; x.fillStyle = '#ff5a2a'; x.fillText('0000', 672, 318);
-  x.font = '700 30px Arial, sans-serif'; x.fillStyle = '#ff8a6a'; x.fillText('RPM', 672, 372);
+  x.font = '800 80px Arial, sans-serif'; x.fillStyle = '#e9f2f5'; x.fillText('0', 335, 330);
+  x.font = '700 26px Arial, sans-serif'; x.fillStyle = '#b8f0c0'; x.fillText('SPEED', 335, 372);
+  x.font = '800 40px Courier New, monospace'; x.fillStyle = '#ff5a2a'; x.fillText('0000', 630, 318);
+  x.font = '700 26px Arial, sans-serif'; x.fillStyle = '#ff8a6a'; x.fillText('RPM', 630, 372);
   x.strokeStyle = '#3a4a52'; x.lineWidth = 3;
   x.beginPath(); x.moveTo(20, 420); x.lineTo(940, 420); x.moveTo(330, 430); x.lineTo(330, 590); x.moveTo(630, 430); x.lineTo(630, 590); x.stroke();
   x.font = '800 34px Arial, sans-serif'; x.fillStyle = '#e9f2f5';
@@ -267,9 +267,9 @@ function buildDashboard() {
   g.add(box(sw + 0.2, sh + 0.2, 0.2, mat(0x0c0c0d, 0.4), 0, sy, -0.4));
   // LED shift light bar: 5 lit green, 3 off
   for (let i = 0; i < 8; i++) {
-    const lit = i < 5;
+    const col = [0x2bff4a, 0x2bff4a, 0x2bff4a, 0xd8ff2a, 0xffd21f, 0xff9a1a, 0xff6a14, 0xff2a1a][i];
     const led = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.12),
-      new THREE.MeshStandardMaterial({ color: lit ? 0x7dff8a : 0x3a2c22, emissive: lit ? 0x37ff5a : 0x000000, emissiveIntensity: lit ? 2.2 : 0, roughness: 0.4 }));
+      new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
     led.position.set(-2.2 + i * 0.63, H / 2 - 0.95, 0.14);
     g.add(led);
   }
@@ -341,23 +341,27 @@ function buildBackpack() {
   g.add(flap);
 
   // puffy four point star, like a stuffed pillow
-  // concave sided four point star (an astroid), points on the diagonals
+  // angular shuriken: a square with a triangle blade out of each corner
   const s = new THREE.Shape();
-  const outer = 3.5, pull = 0.05;
-  const tipAt = (i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [Math.cos(a) * outer, Math.sin(a) * outer]; };
-  s.moveTo(...tipAt(0));
-  for (let i = 0; i < 4; i++) {
-    const [x0, y0] = tipAt(i), [x1, y1] = tipAt(i + 1);
-    s.quadraticCurveTo((x0 + x1) / 2 * pull, (y0 + y1) / 2 * pull, x1, y1);
-  }
-  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.22, bevelSegments: 14, curveSegments: 24 });
+  const sq = 1.45, base = 0.8, tip = 2.75;
+  const pts = [];
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([cx, cy]) => {
+    // corner blade: base points on the two edges meeting at this corner, tip out on the diagonal
+    const onX = [cx * sq, cy * (sq - base)], onY = [cx * (sq - base), cy * sq];
+    const first = cx * cy > 0 ? onX : onY, second = cx * cy > 0 ? onY : onX;
+    pts.push(first, [cx * tip, cy * tip], second);
+  });
+  pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.12, bevelSegments: 8, curveSegments: 4 });
   const star = new THREE.Mesh(starGeo, white);
   star.position.set(0, H * 0.4, D / 2 + 0.75);
   g.add(star);
 
   // red crest on the flap: Ash-Greninja's head crest, pointing down into the star
+  // crest: traced from Ethan's photo of the red felt piece
   const c = new THREE.Shape();
-  [[0, 0.45], [0.7, 0.62], [1.1, 0.2], [0.45, -0.3], [0, -0.9], [-0.45, -0.3], [-1.1, 0.2], [-0.7, 0.62]]
+  [[-1.19, -0.05], [0.00, 0.70], [1.12, 0.73], [1.20, 0.54], [0.91, 0.26], [1.07, -0.07], [0.44, -0.75], [-0.48, -0.49], [-1.16, -0.18]]
     .forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.closePath();
   const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.1, bevelSegments: 6 }), red);
