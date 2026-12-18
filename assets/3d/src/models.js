@@ -147,7 +147,6 @@ function buildChair() {
     back.add(cap);
   }
   back.position.z = -D / 2;
-  back.rotation.x = -0.07; // slight lean back
   g.add(back);
   // seat: boards running front to back on side rails
   const ns = 11, ss = (W - 0.3) / ns;
@@ -302,14 +301,19 @@ function buildBag() {
     pts.push(new THREE.Vector3((t - 0.5) * (W - 0.6), H - 0.15 + Math.sin(t * Math.PI) * 7.5, 0));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
-  const c = document.createElement('canvas'); c.width = 512; c.height = 32;
-  const cx = c.getContext('2d'); cx.fillStyle = '#f2f2f2'; cx.fillRect(0, 0, 512, 32);
-  cx.fillStyle = '#111'; cx.beginPath(); cx.moveTo(0, 32);
-  for (let x = 0; x <= 512; x += 16) cx.lineTo(x, (x / 16) % 2 ? 8 : 20);
-  cx.lineTo(512, 32); cx.fill();
-  const stex = new THREE.CanvasTexture(c); stex.colorSpace = THREE.SRGBColorSpace; stex.wrapS = THREE.RepeatWrapping; stex.repeat.set(10, 1);
-  const strapGeo = new THREE.TubeGeometry(curve, 120, 0.26, 8, false);
-  strapGeo.scale(1, 1, 0.3);
+  // strap: split lengthwise by a wave, half black and half white, like a stretched yin-yang.
+  // The flattened tube's front and back each take half the texture height, so draw it twice.
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const cx = c.getContext('2d'); cx.fillStyle = '#f2f2f2'; cx.fillRect(0, 0, 512, 128);
+  cx.fillStyle = '#111';
+  [0, 64].forEach((y0) => {
+    cx.beginPath(); cx.moveTo(0, y0 + 64);
+    for (let x = 0; x <= 512; x += 4) cx.lineTo(x, y0 + 32 + Math.sin((x / 512) * Math.PI * 4) * 22);
+    cx.lineTo(512, y0 + 64); cx.closePath(); cx.fill();
+  });
+  const stex = new THREE.CanvasTexture(c); stex.colorSpace = THREE.SRGBColorSpace; stex.wrapS = THREE.RepeatWrapping; stex.repeat.set(6, 1);
+  const strapGeo = new THREE.TubeGeometry(curve, 160, 0.5, 12, false);
+  strapGeo.scale(1, 1, 0.16);
   const strapMesh = new THREE.Mesh(strapGeo, mat(0xffffff, 0.8, 0, { map: stex }));
   strapMesh.userData.noCollide = true;
   g.add(strapMesh);

@@ -18,7 +18,7 @@
         magnets.push({ el, pull, reach, max, on: false });
       });
     };
-    addMagnets('.nav-link, .nav-cta, .filter, .sky-link, .fly-skip', 0.3, 16, 8);
+    addMagnets('.nav-link, .filter, .sky-link, .fly-skip', 0.3, 16, 8);
     addMagnets('.project-card', 0.07, 18, 14);
 
     let mx = -1e4, my = -1e4, queued = false;
