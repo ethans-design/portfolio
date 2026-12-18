@@ -173,7 +173,10 @@ function start() {
     const obj = { item, holder, body, half };
     holder.traverse((o) => { if (o.isMesh) { o.userData.obj = obj; pickables.push(o); } });
     objects.push(obj);
-    body.addEventListener('collide', (e) => onHit(obj, e));
+    body.addEventListener('collide', (e) => {
+      if (obj.floating) { obj.floating = false; body.linearDamping = 0.08; }
+      onHit(obj, e);
+    });
   });
 
   // toys that land on their side slowly roll back up onto their feet, like weebles,
@@ -285,17 +288,37 @@ function start() {
     react(s.el, s.kind, obj.body.position.x * U, v);
   }
 
+  // Drop: the toys drift in one at a time from just above the screen, slowed like
+  // they're on little parachutes, and land softly; the slowing ends at the first touch.
+  const dropTimers = [];
   function drop() {
+    dropTimers.splice(0).forEach(clearTimeout);
     const order = objects.map((_, i) => i).sort(() => Math.random() - 0.5);
     order.forEach((idx, j) => {
-      const { body, half } = objects[idx];
-      objects[idx].tippedSince = null;
-      const pad = Math.max(half.x, half.y) + 0.3;
-      body.position.set(pad + Math.random() * Math.max(0.1, VW - pad * 2), VH + 3 + j * 3.5, 0);
-      body.quaternion.setFromEuler(0, 0, (Math.random() - 0.5) * 0.5);
-      body.velocity.set((Math.random() - 0.5) * 4, 0, 0);
-      body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 1.2);
-      body.wakeUp();
+      const o = objects[idx];
+      const { body, half } = o;
+      if (body.world) world.removeBody(body);
+      o.holder.visible = false;
+      body.position.set(VW / 2, VH + 200, 0);
+      dropTimers.push(setTimeout(() => {
+        o.tippedSince = null;
+        const pad = Math.max(half.x, half.y) + 0.3;
+        // spread them out across the width so they don't stack in one spot
+        const lane = (j + 0.5) / order.length;
+        const x = pad + (lane + (Math.random() - 0.5) * 0.12) * Math.max(0.1, VW - pad * 2);
+        body.position.set(Math.min(VW - pad, Math.max(pad, x)), VH + half.y + 0.5, 0);
+        body.previousPosition.copy(body.position);
+        body.interpolatedPosition.copy(body.position);
+        body.quaternion.setFromEuler(0, 0, (Math.random() - 0.5) * 0.4);
+        body.velocity.set((Math.random() - 0.5) * 1.5, -3, 0);
+        body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 0.6);
+        body.linearDamping = 0.996;
+        o.floating = true;
+        world.addBody(body);
+        body.wakeUp();
+        o.holder.visible = true;
+        needsRender = true;
+      }, 350 + j * 420));
     });
   }
 
