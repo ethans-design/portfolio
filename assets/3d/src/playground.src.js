@@ -18,9 +18,7 @@ const ITEMS = [
 ];
 // page things the objects can land on, and how each one reacts to a hit
 const SURFACES = [
-  ['main h1', 'letters'],
-  ['.about-photo', 'spin'],
-  ['.project-card', 'wobble'],
+  ['.bento > .tile', 'tile'],
 ];
 
 function splitText(el, mode) {
@@ -62,10 +60,12 @@ function react(el, kind, clientX, strength) {
     });
   } else if (kind === 'spin') {
     el.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${Math.random() < 0.5 ? 360 : -360}deg)` }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)' });
-  } else if (kind === 'wobble') {
+  } else if (kind === 'tile' || kind === 'wobble') {
+    // a hit tile wobbles (big tiles less), and any heading in it hops
+    if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => react(h, 'letters', clientX, strength));
     const r = el.getBoundingClientRect();
     const side = clientX < r.left + r.width / 2 ? -1 : 1;
-    const a = 2.5 * k * side;
+    const a = 2.5 * k * side * Math.min(1, 320 / r.width);
     el.animate([
       { rotate: '0deg', scale: '1' }, { rotate: `${a}deg`, scale: `${1 - 0.03 * k}` },
       { rotate: `${-a * 0.6}deg` }, { rotate: `${a * 0.3}deg` }, { rotate: '0deg', scale: '1' },
@@ -201,6 +201,7 @@ function start() {
   const shelves = [];
   SURFACES.forEach(([sel, kind]) => document.querySelectorAll(sel).forEach((el) => {
     if (kind === 'letters' || kind === 'words') splitText(el, kind);
+    if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => splitText(h, 'letters'));
     const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape: new CANNON.Box(new CANNON.Vec3(1, 0.2, 1)) });
     body.position.set(-999, -999, 0);
     world.addBody(body);

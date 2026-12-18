@@ -19,7 +19,6 @@
       });
     };
     addMagnets('.nav-link, .filter, .sky-link, .fly-skip', 0.3, 16, 8);
-    addMagnets('.project-card', 0.07, 18, 14);
 
     let mx = -1e4, my = -1e4, queued = false;
     const update = () => {
@@ -44,6 +43,38 @@
     addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; queue(); }, { passive: true });
     addEventListener('scroll', queue, { passive: true });
     document.addEventListener('pointerleave', () => { mx = my = -1e4; queue(); });
+  }
+
+  // ---- Tiles lift and tilt toward the cursor (mouse only) ----
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.bento > .tile').forEach(tile => {
+      let raf = 0, px = 0, py = 0;
+      const apply = () => {
+        raf = 0;
+        if (tile.classList.contains('is-open') || document.documentElement.classList.contains('toy-grabbing')) {
+          tile.classList.remove('is-tilting');
+          tile.style.removeProperty('--rx'); tile.style.removeProperty('--ry');
+          return;
+        }
+        const r = tile.getBoundingClientRect();
+        const x = (px - r.left) / r.width - 0.5, y = (py - r.top) / r.height - 0.5;
+        // big tiles tilt less, so nothing swings far
+        const max = Math.max(2, 7 - r.width / 220);
+        tile.style.setProperty('--ry', `${(x * 2 * max).toFixed(2)}deg`);
+        tile.style.setProperty('--rx', `${(-y * 2 * max).toFixed(2)}deg`);
+        tile.classList.add('is-tilting');
+      };
+      tile.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        px = e.clientX; py = e.clientY;
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+      tile.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(raf); raf = 0;
+        tile.classList.remove('is-tilting');
+        tile.style.removeProperty('--rx'); tile.style.removeProperty('--ry');
+      });
+    });
   }
 
   // ---- Clip-path reveal on the homepage card photos ----
