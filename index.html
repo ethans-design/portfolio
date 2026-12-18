@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://ethanlabs.co/assets/EthanFace.png" />
   <meta name="twitter:card" content="summary" />
 
-  <link rel="stylesheet" href="style.css?v=t1" />
+  <link rel="stylesheet" href="style.css?v=t2" />
   <link rel="stylesheet" href="https://use.typekit.net/kjc2rnh.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -65,10 +65,15 @@
 
       <!-- ABOUT -->
       <section id="about" class="tile tile--hello">
-        <p class="tile-label">about me</p>
         <h1>hi, i’m ethan</h1>
         <p>
           I’m Ethan Saunders, a Creative Technology and Design student at the University of Colorado Boulder. I work at the intersection of product, design, and engineering—part builder, part designer, part systems thinker—using technology and design thinking to solve real-world problems.
+        </p>
+        <p>
+          I came up through game design, and it still shapes how I work: an instinct for stylized, atmospheric experiences (think Dark Souls, Borderlands, Castle Crashers) and an obsession with how things look, feel, and function. These days I’m applying that same craft more broadly—coding, 3D modeling, and visual design in service of products people actually use. I’m AI-native, and I build with these tools as a default, not an afterthought.
+        </p>
+        <p>
+          When I’m not building, I’m in the gym, on the mountain, skating with friends, or geeking out over cars.
         </p>
       </section>
 
@@ -76,25 +81,11 @@
         <img src="assets/ethan-photo.jpg" alt="Photo of Ethan Saunders" />
       </div>
 
-      <div class="tile tile--links">
-        <p class="tile-label">say hi</p>
+      <nav class="tile tile--links" aria-label="Links">
         <a href="https://www.linkedin.com/in/ethan-saunders-913869354/" target="_blank" rel="noopener noreferrer"><span>linkedin</span><span aria-hidden="true">↗</span></a>
         <a href="resume.pdf" target="_blank" rel="noopener"><span>resume</span><span aria-hidden="true">↗</span></a>
         <a href="mailto:ethan@saunders.us"><span>email</span><span aria-hidden="true">→</span></a>
-      </div>
-
-      <div class="tile tile--story">
-        <p class="tile-label">how i work</p>
-        <p>
-          I came up through game design, and it still shapes how I work: an instinct for stylized, atmospheric experiences (think Dark Souls, Borderlands, Castle Crashers) and an obsession with how things look, feel, and function. These days I’m applying that same craft more broadly—coding, 3D modeling, and visual design in service of products people actually use. I’m AI-native, and I build with these tools as a default, not an afterthought.
-        </p>
-      </div>
-
-      <div class="tile tile--off">
-        <p class="tile-label">off the clock</p>
-        <p>When I’m not building, I’m in the gym, on the mountain, skating with friends, or geeking out over cars.</p>
-        <ul class="chips" aria-hidden="true"><li>gym</li><li>mountain</li><li>skating</li><li>cars</li></ul>
-      </div>
+      </nav>
 
       <!-- PROJECTS -->
       <section id="projects" class="tile tile--head">
@@ -207,26 +198,6 @@
             </div>
           </div>
         </article>
-        <article class="tile project-card tile--feature" data-category="hardgoods" id="p-dashboard">
-          <button class="project-link" type="button" aria-expanded="false" aria-controls="more-dashboard">
-            <div class="project-media project-media--cutout">
-              <img src="hardgoods/assets/dash.webp" alt="Finished black sim racing dash with a lit LED bar and the driving screen" loading="lazy" />
-            </div>
-            <div class="project-body">
-              <h3>dashboard</h3>
-              <p>A sim rig dash for gear, RPM, shift lights and music.</p>
-              <span class="project-tag">hardgoods</span>
-            </div>
-          </button>
-          <div class="tile-more" id="more-dashboard" hidden>
-            <p>A dash I built for my sim rig. It shows gear, RPM and shift lights while I drive, and what song is playing when I&#x27;m not.</p>
-            <div class="tile-gallery"><img src="hardgoods/assets/dash-model.webp" alt="" loading="lazy" /><img src="hardgoods/assets/dash-model-front.webp" alt="" loading="lazy" /></div>
-            <div class="tile-actions">
-              <a class="tile-open" href="hardgoods/index.html#dashboard">see the build →</a>
-              <button type="button" class="tile-close" aria-label="Close dashboard">close ×</button>
-            </div>
-          </div>
-        </article>
         <article class="tile project-card" data-category="designs" id="p-can">
           <button class="project-link" type="button" aria-expanded="false" aria-controls="more-can">
             <div class="project-media project-media--site project-media--3d" data-model="can" data-fit="0.9">
@@ -244,6 +215,26 @@
             <div class="tile-actions">
               <button type="button" class="tile-open lightbox-trigger" data-image="assets/can.png" data-caption="project can — label design">view the label ↗</button>
               <button type="button" class="tile-close" aria-label="Close project can">close ×</button>
+            </div>
+          </div>
+        </article>
+        <article class="tile project-card tile--feature" data-category="hardgoods" id="p-dashboard">
+          <button class="project-link" type="button" aria-expanded="false" aria-controls="more-dashboard">
+            <div class="project-media project-media--cutout">
+              <img src="hardgoods/assets/dash.webp" alt="Finished black sim racing dash with a lit LED bar and the driving screen" loading="lazy" />
+            </div>
+            <div class="project-body">
+              <h3>dashboard</h3>
+              <p>A sim rig dash for gear, RPM, shift lights and music.</p>
+              <span class="project-tag">hardgoods</span>
+            </div>
+          </button>
+          <div class="tile-more" id="more-dashboard" hidden>
+            <p>A dash I built for my sim rig. It shows gear, RPM and shift lights while I drive, and what song is playing when I&#x27;m not.</p>
+            <div class="tile-gallery"><img src="hardgoods/assets/dash-model.webp" alt="" loading="lazy" /><img src="hardgoods/assets/dash-model-front.webp" alt="" loading="lazy" /></div>
+            <div class="tile-actions">
+              <a class="tile-open" href="hardgoods/index.html#dashboard">see the build →</a>
+              <button type="button" class="tile-close" aria-label="Close dashboard">close ×</button>
             </div>
           </div>
         </article>
@@ -369,7 +360,7 @@
     </figure>
   </div>
 
-  <script src="script.js?v=t1"></script>
+  <script src="script.js?v=t2"></script>
   <script src="assets/effects.js?v=t1"></script>
   <script type="module" src="assets/3d/viewer3d.js?v=3d4"></script>
   <script type="module" src="assets/3d/playground.js?v=3d4"></script>
