@@ -124,70 +124,124 @@ function buildCan() {
   return { group: g, view: { polar: 1.32 } };
 }
 
-/* ---------------- Chair: stepped pointed throne ---------------- */
+/* ---------------- Chair: black painted throne, sawtooth pointed back, log arms ---------------- */
 function buildChair() {
   const g = new THREE.Group();
-  const wood = mat(0xffffff, 0.8, 0, { map: woodTexture('#2a221d', '#0f0b09', '#54473d') });
-  const log = mat(0xffffff, 0.9, 0, { map: woodTexture('#3d3936', '#1a1715', '#77706a') });
-  const W = 6, D = 5.2, seatY = 4.4;
-  // seat slats
-  for (let i = 0; i < 9; i++) {
-    g.add(box(W - 0.4, 0.22, 0.48, wood, 0, seatY, -D / 2 + 0.45 + i * 0.55));
-  }
-  g.add(box(W, 0.5, 0.35, wood, 0, seatY - 0.4, D / 2 - 0.3));
-  g.add(box(W, 0.5, 0.35, wood, 0, seatY - 0.4, -D / 2 + 0.3));
-  // back slats, stepping up to a point in the middle
-  const n = 11, sw = W / n;
+  const paint = mat(0xffffff, 0.55, 0, { map: woodTexture('#2b2927', '#111', '#4a4642') });
+  const log = mat(0xffffff, 0.85, 0, { map: woodTexture('#2c2b2a', '#111', '#5a5753') });
+  const W = 6.4, D = 5.4, seatY = 4.4, peak = 15.5;
+  const back = new THREE.Group();
+  // back: vertical boards from the floor up, tops cut on a slant so the edges step like a saw
+  const n = 12, sw = W / n, peakX = -0.35;
+  const outline = (x) => peak - Math.abs(x - peakX) * 1.55;
   for (let i = 0; i < n; i++) {
-    const c = Math.abs(i - (n - 1) / 2);
-    const top = 16 - c * 1.25;
-    const h = top - seatY + 0.2;
-    g.add(box(sw - 0.06, h, 0.32, wood, -W / 2 + sw / 2 + i * sw, seatY - 0.1 + h / 2, -D / 2 + 0.05));
+    const x0 = -W / 2 + i * sw, x1 = x0 + sw - 0.05;
+    const inner = Math.abs(x0 - peakX) < Math.abs(x1 - peakX) ? x0 : x1;
+    const outer = inner === x0 ? x1 : x0;
+    const hi = outline(inner) + 0.35, lo = outline(outer) - 0.35;
+    const s = new THREE.Shape();
+    const yl = inner === x0 ? hi : lo, yr = inner === x0 ? lo : hi;
+    s.moveTo(x0, 0); s.lineTo(x1, 0); s.lineTo(x1, Math.min(yr, peak)); s.lineTo(x0, Math.min(yl, peak)); s.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: false }), paint);
+    back.add(m);
   }
-  g.add(box(W, 0.4, 0.3, wood, 0, seatY + 5.5, -D / 2 - 0.25));
-  // log legs and arms
-  const legGeo = new THREE.CylinderGeometry(0.3, 0.36, 1, 10);
-  const leg = (x, z, h) => { const m = new THREE.Mesh(legGeo, log); m.scale.y = h; m.position.set(x, h / 2, z); m.rotation.z = (Math.random() - 0.5) * 0.04; return m; };
-  [[-1, 1], [1, 1]].forEach(([sx, sz]) => g.add(leg(sx * (W / 2 + 0.1), sz * (D / 2 - 0.3), seatY + 2.6)));
-  [[-1, -1], [1, -1]].forEach(([sx, sz]) => g.add(leg(sx * (W / 2 - 0.15), sz * (D / 2 - 0.3), seatY)));
+  back.position.z = -D / 2;
+  back.rotation.x = -0.07; // slight lean back
+  g.add(back);
+  // seat: boards running front to back on side rails
+  const ns = 11, ss = (W - 0.3) / ns;
+  for (let i = 0; i < ns; i++) g.add(box(ss - 0.07, 0.22, D - 0.4, paint, -W / 2 + 0.15 + ss / 2 + i * ss, seatY, 0.1));
+  g.add(box(W, 0.55, 0.3, paint, 0, seatY - 0.38, D / 2 - 0.05));
+  [-1, 1].forEach((sx) => g.add(box(0.3, 0.55, D - 0.3, paint, sx * (W / 2 - 0.1), seatY - 0.38, 0)));
+  // rough log front legs running up into log arms
+  const knobby = (r0, r1, h) => {
+    const geo = new THREE.CylinderGeometry(r0, r1, h, 10, 8);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 1 + (Math.sin(p.getY(i) * 3.1 + i) * 0.06); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const armY = seatY + 2.6;
   [-1, 1].forEach((sx) => {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, D + 0.4, 10), log);
-    arm.rotation.x = Math.PI / 2; arm.position.set(sx * (W / 2 + 0.1), seatY + 2.7, 0.1);
+    const leg = new THREE.Mesh(knobby(0.32, 0.38, armY), log);
+    leg.position.set(sx * (W / 2 + 0.25), armY / 2, D / 2 - 0.2);
+    leg.rotation.z = sx * 0.03;
+    g.add(leg);
+    const arm = new THREE.Mesh(knobby(0.34, 0.3, D + 0.5), log);
+    arm.rotation.x = Math.PI / 2; arm.position.set(sx * (W / 2 + 0.25), armY, 0.05);
     g.add(arm);
+    const rear = new THREE.Mesh(knobby(0.3, 0.34, armY), log);
+    rear.position.set(sx * (W / 2 + 0.25), armY / 2, -D / 2 + 0.35);
+    g.add(rear);
   });
-  return { group: g, view: { polar: 1.2, azimuth: 0.55 } };
+  return { group: g, view: { polar: 1.22, azimuth: 0.5 } };
 }
 
-/* ---------------- Lamp: slatted tower with a stepped roof ---------------- */
+/* ---------------- Lamp: boxy slatted body, slotted lid, floating stepped plates, cross finial ---------------- */
 function buildLamp() {
   const g = new THREE.Group();
-  const wood = mat(0xffffff, 0.75, 0, { map: woodTexture('#4b3424', '#2a1c12', '#7a5a40') });
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0xffb3a6, emissive: 0xff6f6a, emissiveIntensity: 1.6, roughness: 0.6, side: THREE.DoubleSide });
-  const S = 4.4, H = 9.5;
-  g.add(box(S + 0.6, 0.35, S + 0.6, wood, 0, 0.175, 0));
-  // glowing inner diffuser
-  g.add(box(S - 0.5, H - 0.4, S - 0.5, glowMat, 0, 0.35 + H / 2, 0));
-  // slats on all four sides
-  const n = 5, sw = 0.42;
+  const wood = mat(0xffffff, 0.7, 0, { map: woodTexture('#3e2a1d', '#24170f', '#6a4c36') });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xffb8ac, emissive: 0xff6a64, emissiveIntensity: 1.5, roughness: 0.6 });
+  const S = 5.2, H = 7.0, t = 0.16;
+  g.add(box(S + 0.5, t, S + 0.5, wood, 0, t / 2, 0));               // base plate
+  g.add(box(S - 0.4, H - 0.2, S - 0.4, glowMat, 0, t + H / 2, 0));  // diffuser
+  // four wide boards per side with glowing gaps
+  const nb = 4, bw = 0.95, gap = (S - nb * bw) / (nb - 1);
   for (let side = 0; side < 4; side++) {
-    for (let i = 0; i < n; i++) {
-      const t = -S / 2 + sw / 2 + i * ((S - sw) / (n - 1));
-      const slat = box(sw, H, 0.18, wood, t, 0.35 + H / 2, S / 2 - 0.09);
-      const holder = new THREE.Group(); holder.add(slat); holder.rotation.y = side * Math.PI / 2;
-      g.add(holder);
-    }
+    const holder = new THREE.Group(); holder.rotation.y = side * Math.PI / 2;
+    for (let i = 0; i < nb; i++) holder.add(box(bw, H, t, wood, -S / 2 + bw / 2 + i * (bw + gap), t + H / 2, S / 2 - t / 2));
+    g.add(holder);
   }
-  // corner posts
-  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => g.add(box(0.4, H, 0.4, wood, a * (S / 2 - 0.2), 0.35 + H / 2, b * (S / 2 - 0.2))));
-  // stepped roof
-  let y = 0.35 + H;
-  [S + 1.1, S - 0.2, S - 1.6, S - 2.9].forEach((w, i) => { g.add(box(w, 0.28, w, wood, 0, y + 0.14 + i * 0.55, 0)); if (i < 3) g.add(box(w - 0.9, 0.3, w - 0.9, wood, 0, y + 0.42 + i * 0.55, 0)); });
-  g.add(box(0.35, 0.8, 0.35, wood, 0, y + 2.2, 0));
-  g.add(box(0.9, 0.2, 0.2, wood, 0, y + 2.3, 0));
-  const light = new THREE.PointLight(0xff8a7a, 30, 20, 1.6);
-  light.position.set(0, 5, 0);
+  let y = t + H;
+  // lid with laser cut slots
+  g.add(box(S + 0.6, t, S + 0.6, wood, 0, y + t / 2, 0));
+  const slotM = mat(0x140c07, 0.9);
+  for (let side = 0; side < 4; side++) {
+    const holder = new THREE.Group(); holder.rotation.y = side * Math.PI / 2;
+    for (let i = 0; i < 7; i++) holder.add(box(0.34, 0.02, 0.09, slotM, -S / 2 + 0.6 + i * ((S - 1.2) / 6), y + t + 0.005, S / 2 - 0.1));
+    g.add(holder);
+  }
+  // stepped plates, each floating a little above the last on a centre post
+  y += t;
+  const plates = [S - 0.3, S - 1.5, S - 2.7, S - 3.7];
+  plates.forEach((w, i) => { y += i === 0 ? 0.25 : 0.45; g.add(box(w, t, w, wood, 0, y + t / 2, 0)); y += t; });
+  g.add(box(0.3, y - (t + H) + 0.05, 0.3, wood, 0, (t + H + y) / 2, 0));
+  // cross finial: two notched fins slotted together
+  g.add(box(0.9, 0.5, 0.1, wood, 0, y + 0.25, 0));
+  g.add(box(0.1, 0.5, 0.9, wood, 0, y + 0.25, 0));
+  const light = new THREE.PointLight(0xff8a7a, 25, 18, 1.6);
+  light.position.set(0, 3.5, 0);
   g.add(light);
-  return { group: g, view: { polar: 1.22, azimuth: 0.6 } };
+  return { group: g, view: { polar: 1.2, azimuth: 0.6 } };
+}
+
+// The dash's driving screen, drawn flat: gear, speed, RPM arc, lap times
+function drivingScreen() {
+  const c = document.createElement('canvas'); c.width = 960; c.height = 600;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0d1418'; x.fillRect(0, 0, 960, 600);
+  const cx = 480, cy = 370, r0 = 255, r1 = 300, segs = 28;
+  for (let i = 0; i < segs; i++) {
+    const a0 = Math.PI + (i / segs) * Math.PI + 0.012, a1 = Math.PI + ((i + 1) / segs) * Math.PI - 0.012;
+    const f = i / (segs - 1);
+    x.fillStyle = f < 0.12 ? '#ff4a3d' : f > 0.86 ? '#ff4a3d' : f > 0.7 ? '#4f8dff' : f < 0.4 ? '#3ad6d0' : '#3aa8f0';
+    x.beginPath(); x.arc(cx, cy, r1, a0, a1); x.arc(cx, cy, r0, a1, a0, true); x.closePath(); x.fill();
+  }
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#ffffff'; x.font = '900 230px Arial, sans-serif'; x.fillText('N', cx, 360);
+  x.font = '800 96px Arial, sans-serif'; x.fillStyle = '#e9f2f5'; x.fillText('0', 290, 330);
+  x.font = '700 30px Arial, sans-serif'; x.fillStyle = '#9fe3e0'; x.fillText('SPEED', 290, 372);
+  x.font = '800 46px Courier New, monospace'; x.fillStyle = '#ff5a2a'; x.fillText('0000', 672, 318);
+  x.font = '700 30px Arial, sans-serif'; x.fillStyle = '#ff8a6a'; x.fillText('RPM', 672, 372);
+  x.strokeStyle = '#3a4a52'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(20, 420); x.lineTo(940, 420); x.moveTo(330, 430); x.lineTo(330, 590); x.moveTo(630, 430); x.lineTo(630, 590); x.stroke();
+  x.font = '800 34px Arial, sans-serif'; x.fillStyle = '#e9f2f5';
+  x.fillText('LAP 1', 175, 480); x.fillText('LAST', 480, 480); x.fillText('BEST', 785, 480);
+  x.font = '800 44px Courier New, monospace'; x.fillStyle = '#ffffff'; x.fillText('3:08.680', 175, 550);
+  x.fillStyle = '#8fa1a8'; x.fillText('-:--.---', 480, 550);
+  x.fillStyle = '#8f9cff'; x.fillText('-:--.---', 785, 550);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
 }
 
 /* ---------------- Dashboard: octagon enclosure, screen, shift lights ---------------- */
@@ -207,7 +261,7 @@ function buildDashboard() {
   body.position.z = -D;
   g.add(body);
   // screen sits a little behind the faceplate
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex('dash-screen.jpg'), toneMapped: false }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: drivingScreen(), toneMapped: false }));
   screen.position.set(0, sy, -0.25);
   g.add(screen);
   g.add(box(sw + 0.2, sh + 0.2, 0.2, mat(0x0c0c0d, 0.4), 0, sy, -0.4));
@@ -228,25 +282,22 @@ function buildDashboard() {
   return { group: wrap, view: { polar: 1.4, azimuth: 0.35 } };
 }
 
-/* ---------------- Bag: dark denim messenger, Gengar face, wavy strap ---------------- */
+/* ---------------- Bag: thin denim messenger, Gengar face, wavy strap ---------------- */
 function buildBag() {
   const g = new THREE.Group();
-  const denim = mat(0x2d2d30, 0.95);
-  const W = 9, H = 6.2, D = 1.3;
-  const bag = roundBox(W, H, D, 0.4, denim);
+  const denim = mat(0x343033, 0.95);
+  const W = 9, H = W * 544 / 810, D = 0.5;
+  const bag = roundBox(W, H, D, 0.16, denim);
   bag.position.y = H / 2;
   g.add(bag);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, (W - 0.5) * 596 / 870), mat(0xffffff, 0.95, 0, { map: tex('bag-face.jpg') }));
-  face.scale.y = (H - 0.5) / ((W - 0.5) * 596 / 870);
-  face.position.set(0, H / 2, D / 2 + 0.02);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat(0xffffff, 0.95, 0, { map: tex('bag-face.jpg') }));
+  face.position.set(0, H / 2, D / 2 + 0.004);
   g.add(face);
   // strap: black and white zigzag ribbon over the top
   const pts = [];
   for (let i = 0; i <= 40; i++) {
     const t = i / 40;
-    const x = (t - 0.5) * (W - 1);
-    const y = H - 0.2 + Math.sin(t * Math.PI) * 7.5;
-    pts.push(new THREE.Vector3(x, y, -0.1 * Math.sin(t * Math.PI)));
+    pts.push(new THREE.Vector3((t - 0.5) * (W - 0.6), H - 0.15 + Math.sin(t * Math.PI) * 7.5, 0));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
   const c = document.createElement('canvas'); c.width = 512; c.height = 32;
@@ -255,61 +306,75 @@ function buildBag() {
   for (let x = 0; x <= 512; x += 16) cx.lineTo(x, (x / 16) % 2 ? 8 : 20);
   cx.lineTo(512, 32); cx.fill();
   const stex = new THREE.CanvasTexture(c); stex.colorSpace = THREE.SRGBColorSpace; stex.wrapS = THREE.RepeatWrapping; stex.repeat.set(10, 1);
-  const strapGeo = new THREE.TubeGeometry(curve, 120, 0.28, 8, false);
-  strapGeo.scale(1, 1, 0.35);
-  const strap = new THREE.Mesh(strapGeo, mat(0xffffff, 0.8, 0, { map: stex }));
-  g.add(strap);
-  // snaps
-  [-1, 1].forEach((sx) => { const snap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 16), mat(0xbfc3c8, 0.3, 1)); snap.rotation.x = Math.PI / 2; snap.position.set(sx * 3.95, H * 0.62, D / 2 + 0.05); g.add(snap); });
-  return { group: g, view: { polar: 1.4, azimuth: 0.3 } };
+  const strapGeo = new THREE.TubeGeometry(curve, 120, 0.26, 8, false);
+  strapGeo.scale(1, 1, 0.3);
+  g.add(new THREE.Mesh(strapGeo, mat(0xffffff, 0.8, 0, { map: stex })));
+  return { group: g, view: { polar: 1.42, azimuth: 0.3 } };
 }
 
-/* ---------------- Backpack: black body, blue flap, white star, red strap ---------------- */
+/* ---------------- Backpack: black body, one-piece blue flap, puffy star, Greninja crest, red side strap ---------------- */
 function buildBackpack() {
   const g = new THREE.Group();
-  const black = mat(0x161616, 0.95), blue = mat(0x1f45a8, 0.9), red = mat(0xd8201e, 0.85), white = mat(0xe8eef4, 0.95);
+  const black = mat(0x161616, 0.95), blue = mat(0x1f45a8, 0.88), red = mat(0xd8201e, 0.8), white = mat(0xe6edf4, 0.95);
   const W = 7.6, H = 8.4, D = 2.6;
   const body = roundBox(W, H, D, 0.5, black);
   body.position.y = H / 2;
   g.add(body);
-  const flap = roundBox(W - 0.6, 1.6, D + 0.25, 0.3, blue);
-  flap.position.y = H - 0.2;
+
+  // flap: one piece of fabric over the top and down the front (side profile extruded across)
+  const T = 0.22, fz0 = -D / 2 - 0.05, fz1 = D / 2 + 0.12, top = H + 0.05, drop = 1.7, rr = 0.45;
+  const p = new THREE.Shape();
+  // drawn in (z, y); negated z because the extrusion is turned sideways below
+  const P = (z, y) => [-z, y];
+  p.moveTo(...P(fz0, top - 0.5));
+  p.lineTo(...P(fz0, top + T - rr)); p.quadraticCurveTo(...P(fz0, top + T), ...P(fz0 + rr, top + T));
+  p.lineTo(...P(fz1 + T - rr, top + T)); p.quadraticCurveTo(...P(fz1 + T, top + T), ...P(fz1 + T, top + T - rr));
+  p.lineTo(...P(fz1 + T, top - drop)); p.lineTo(...P(fz1, top - drop));
+  p.lineTo(...P(fz1, top - rr + 0.1)); p.quadraticCurveTo(...P(fz1, top), ...P(fz1 - rr + 0.1, top));
+  p.lineTo(...P(fz0 + rr, top)); p.quadraticCurveTo(...P(fz0 + T, top), ...P(fz0 + T, top - rr));
+  p.lineTo(...P(fz0 + T, top - 0.5)); p.closePath();
+  const fw = W - 0.3;
+  const flapGeo = new THREE.ExtrudeGeometry(p, { depth: fw, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3, curveSegments: 10 });
+  flapGeo.translate(0, 0, -fw / 2);
+  const flap = new THREE.Mesh(flapGeo, blue);
+  flap.rotation.y = Math.PI / 2;
   g.add(flap);
-  const flapFront = roundBox(W - 0.8, 1.2, 0.3, 0.12, blue);
-  flapFront.position.set(0, H - 1.0, D / 2 + 0.1);
-  g.add(flapFront);
-  // puffy four point star
+
+  // puffy four point star, like a stuffed pillow
+  // concave sided four point star (an astroid), points on the diagonals
   const s = new THREE.Shape();
-  const outer = 3.3, inner = 0.95;
-  for (let i = 0; i < 8; i++) {
-    const a = Math.PI / 4 + i * Math.PI / 4;
-    const r = i % 2 === 0 ? outer : inner;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i === 0) s.moveTo(x, y);
-    else {
-      const pa = a - Math.PI / 8, pr = i % 2 === 0 ? inner * 1.25 : inner * 1.25;
-      s.quadraticCurveTo(Math.cos(pa) * pr, Math.sin(pa) * pr, x, y);
-    }
+  const outer = 3.5, pull = 0.05;
+  const tipAt = (i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [Math.cos(a) * outer, Math.sin(a) * outer]; };
+  s.moveTo(...tipAt(0));
+  for (let i = 0; i < 4; i++) {
+    const [x0, y0] = tipAt(i), [x1, y1] = tipAt(i + 1);
+    s.quadraticCurveTo((x0 + x1) / 2 * pull, (y0 + y1) / 2 * pull, x1, y1);
   }
-  s.quadraticCurveTo(Math.cos(Math.PI / 4 - Math.PI / 8) * inner * 1.25, Math.sin(Math.PI / 4 - Math.PI / 8) * inner * 1.25, Math.cos(Math.PI / 4) * outer, Math.sin(Math.PI / 4) * outer);
-  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.45, bevelSize: 0.35, bevelSegments: 8, curveSegments: 16 }), white);
-  star.position.set(0, H * 0.42, D / 2 + 0.3);
+  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.22, bevelSegments: 14, curveSegments: 24 });
+  const star = new THREE.Mesh(starGeo, white);
+  star.position.set(0, H * 0.4, D / 2 + 0.75);
   g.add(star);
-  // red tie at the top of the star
-  const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.35, 6), red);
-  tie.rotation.x = Math.PI / 2; tie.position.set(0, H - 1.9, D / 2 + 0.55);
-  g.add(tie);
-  // padded red strap: top handle down the back
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.4, H + 0.3, -0.2), new THREE.Vector3(-0.8, H + 1.6, -0.4), new THREE.Vector3(0.8, H + 1.6, -0.4),
-    new THREE.Vector3(1.6, H + 0.2, -0.9), new THREE.Vector3(2.6, H * 0.5, -D / 2 - 0.45), new THREE.Vector3(3.0, 0.8, -D / 2 - 0.4),
+
+  // red crest on the flap: Ash-Greninja's head crest, pointing down into the star
+  const c = new THREE.Shape();
+  [[0, 0.45], [0.7, 0.62], [1.1, 0.2], [0.45, -0.3], [0, -0.9], [-0.45, -0.3], [-1.1, 0.2], [-0.7, 0.62]]
+    .forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.1, bevelSegments: 6 }), red);
+  crest.position.set(0, top - drop + 0.15, fz1 + T + 0.12);
+  g.add(crest);
+
+  // padded red strap on the side, from the top corner down to the bottom corner
+  const sx = -W / 2 - 0.25;
+  const strap = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sx + 0.3, H - 0.4, -0.3), new THREE.Vector3(sx - 1.0, H * 0.75, -0.6),
+    new THREE.Vector3(sx - 1.5, H * 0.45, -0.7), new THREE.Vector3(sx - 1.0, H * 0.16, -0.5), new THREE.Vector3(sx + 0.3, 0.6, -0.3),
   ]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.42, 12, false), red));
-  const curve2 = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.4, H + 0.3, -0.2), new THREE.Vector3(-2.2, H * 0.6, -D / 2 - 0.5), new THREE.Vector3(-3.0, 0.8, -D / 2 - 0.4),
-  ]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve2, 60, 0.42, 12, false), red));
-  return { group: g, view: { polar: 1.36, azimuth: 0.4 } };
+  const strapGeo = new THREE.TubeGeometry(strap, 80, 0.45, 14, false);
+  strapGeo.scale(1, 1, 1);
+  g.add(new THREE.Mesh(strapGeo, red));
+  [H - 0.4, 0.6].forEach((y) => { const tab = roundBox(0.9, 0.7, 0.5, 0.15, red); tab.position.set(sx + 0.35, y, -0.3); g.add(tab); });
+  return { group: g, view: { polar: 1.36, azimuth: 0.45 } };
 }
 
 const BUILDERS = { can: buildCan, chair: buildChair, lamp: buildLamp, dashboard: buildDashboard, bag: buildBag, backpack: buildBackpack };
