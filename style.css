@@ -329,6 +329,41 @@ section + section {
   background: #0b1712;
 }
 
+/* Physics playground under the header: Ethan's objects drop in and can be thrown around */
+.playground {
+  position: relative;
+  height: clamp(440px, 72vh, 760px);
+  background: var(--bg, #102019);
+  overflow: hidden;
+}
+.playground-stage { position: absolute; inset: 0; }
+.playground-stage canvas { display: block; width: 100%; height: 100%; }
+.playground.is-over .playground-stage { cursor: grab; }
+.playground.is-grabbing .playground-stage { cursor: grabbing; }
+.playground-tag {
+  position: absolute; left: 0; top: 0;
+  padding: 4px 10px; border-radius: 999px;
+  background: #f2c879; color: #102019;
+  font-weight: 800; font-size: 0.85rem; text-transform: lowercase;
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.playground-tag.is-on { opacity: 1; }
+.playground-bar {
+  position: absolute; left: 0; right: 0; bottom: 18px;
+  display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 0 20px; pointer-events: none;
+}
+.playground-hint { color: #9fb0a6; font-weight: 700; font-size: 0.92rem; margin: 0; }
+.playground-again {
+  pointer-events: auto;
+  font: inherit; font-weight: 800; font-size: 0.85rem;
+  color: #102019; background: #f2c879; border: 0; border-radius: 999px;
+  padding: 7px 14px; cursor: pointer;
+}
+.playground-again:hover { background: #f7d897; }
+.playground:not(.is-live) .playground-bar { display: none; }
+@media (hover: none) { .playground-more { display: none; } }
+
 .project-media--3d { position: relative; cursor: grab; background: radial-gradient(ellipse 60% 70% at 50% 85%, #21402f 0%, #0f1f18 75%); }
 .project-media--3d.is-grabbing { cursor: grabbing; }
 .project-media--3d.is-3d img { display: none; }

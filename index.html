@@ -59,6 +59,15 @@
     </svg>
   </header>
 
+  <section id="playground" class="playground" aria-label="Things I've made, dropped on the ground. Drag them to throw them around.">
+    <div class="playground-stage"></div>
+    <span class="playground-tag" aria-hidden="true"></span>
+    <div class="playground-bar">
+      <p class="playground-hint">my stuff. grab it and throw it<span class="playground-more">, or double-click one to see more</span>.</p>
+      <button type="button" class="playground-again">drop again</button>
+    </div>
+  </section>
+
   <main id="main-content" tabindex="-1" class="content">
 
     <!-- ABOUT -->
@@ -273,5 +282,6 @@
   <script src="script.js"></script>
   <script src="assets/effects.js"></script>
   <script type="module" src="assets/3d/viewer3d.js"></script>
+  <script type="module" src="assets/3d/playground.js"></script>
 </body>
 </html>
