@@ -341,17 +341,13 @@ function buildBackpack() {
   g.add(flap);
 
   // puffy four point star, like a stuffed pillow
-  // angular shuriken: a square with a triangle blade out of each corner
+  // shuriken: a small square with a triangle on each side (base = the side), turned so the points sit on the diagonals
   const s = new THREE.Shape();
-  const sq = 1.45, base = 0.8, tip = 2.75;
-  const pts = [];
-  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([cx, cy]) => {
-    // corner blade: base points on the two edges meeting at this corner, tip out on the diagonal
-    const onX = [cx * sq, cy * (sq - base)], onY = [cx * (sq - base), cy * sq];
-    const first = cx * cy > 0 ? onX : onY, second = cx * cy > 0 ? onY : onX;
-    pts.push(first, [cx * tip, cy * tip], second);
-  });
-  pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  const hs = 1.0, blade = 2.3;
+  const raw = [[-hs, hs], [0, hs + blade], [hs, hs], [hs + blade, 0], [hs, -hs], [0, -hs - blade], [-hs, -hs], [-hs - blade, 0]];
+  const rot = Math.PI / 4;
+  raw.map(([x, y]) => [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)])
+    .forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
   s.closePath();
   const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.12, bevelSegments: 8, curveSegments: 4 });
   const star = new THREE.Mesh(starGeo, white);
@@ -359,25 +355,24 @@ function buildBackpack() {
   g.add(star);
 
   // red crest on the flap: Ash-Greninja's head crest, pointing down into the star
-  // crest: traced from Ethan's photo of the red felt piece
+  // crest: right half traced from Ethan's photo, mirrored so it is symmetric
+  const half = [[0, 0.70], [1.12, 0.73], [1.20, 0.54], [0.91, 0.26], [1.07, -0.07], [0.44, -0.75], [0, -0.62]];
+  const crestPts = [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
   const c = new THREE.Shape();
-  [[-1.19, -0.05], [0.00, 0.70], [1.12, 0.73], [1.20, 0.54], [0.91, 0.26], [1.07, -0.07], [0.44, -0.75], [-0.48, -0.49], [-1.16, -0.18]]
-    .forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  crestPts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.closePath();
   const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.1, bevelSegments: 6 }), red);
   crest.position.set(0, top - drop + 0.15, fz1 + T + 0.12);
   g.add(crest);
 
-  // padded red strap on the side, from the top corner down to the bottom corner
-  const sx = -W / 2 - 0.25;
+  // padded red crossbody strap across the back, top corner to the opposite bottom corner
+  const bz = -D / 2 - 0.5;
   const strap = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(sx + 0.3, H - 0.4, -0.3), new THREE.Vector3(sx - 1.0, H * 0.75, -0.6),
-    new THREE.Vector3(sx - 1.5, H * 0.45, -0.7), new THREE.Vector3(sx - 1.0, H * 0.16, -0.5), new THREE.Vector3(sx + 0.3, 0.6, -0.3),
+    new THREE.Vector3(-W / 2 + 0.5, H - 0.3, -D / 2 + 0.1), new THREE.Vector3(-W / 2 + 1.2, H - 1.1, bz),
+    new THREE.Vector3(0, H / 2, bz - 0.15),
+    new THREE.Vector3(W / 2 - 1.2, 1.1, bz), new THREE.Vector3(W / 2 - 0.5, 0.4, -D / 2 + 0.1),
   ]);
-  const strapGeo = new THREE.TubeGeometry(strap, 80, 0.45, 14, false);
-  strapGeo.scale(1, 1, 1);
-  g.add(new THREE.Mesh(strapGeo, red));
-  [H - 0.4, 0.6].forEach((y) => { const tab = roundBox(0.9, 0.7, 0.5, 0.15, red); tab.position.set(sx + 0.35, y, -0.3); g.add(tab); });
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(strap, 100, 0.45, 14, false), red));
   return { group: g, view: { polar: 1.36, azimuth: 0.45 } };
 }
 
