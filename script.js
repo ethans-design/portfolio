@@ -22,10 +22,57 @@ filters.forEach(btn => {
     const on = btn.getAttribute('aria-pressed') !== 'true';
     filters.forEach(b => b.setAttribute('aria-pressed', 'false'));
     btn.setAttribute('aria-pressed', String(on));
-    cards.forEach(card => {
-      card.hidden = on && card.dataset.category !== btn.dataset.filter;
+    reflow(() => {
+      cards.forEach(card => {
+        card.hidden = on && card.dataset.category !== btn.dataset.filter;
+      });
     });
   });
+});
+
+// Tiles glide to their new spots when the grid changes (view transitions where supported)
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+document.querySelectorAll('.bento > .tile').forEach((t, i) => { t.style.viewTransitionName = `tile-${i}`; });
+function reflow(change) {
+  if (!document.startViewTransition || calm.matches) { change(); return; }
+  document.startViewTransition(change);
+}
+
+// Project tiles expand in place: bigger photo, more words, a way to open the full page
+function setOpen(card, open) {
+  card.classList.toggle('is-open', open);
+  card.querySelector('.project-link').setAttribute('aria-expanded', String(open));
+  card.querySelector('.tile-more').hidden = !open;
+}
+cards.forEach(card => {
+  card.querySelector('.project-link').addEventListener('click', () => {
+    const open = !card.classList.contains('is-open');
+    const t = reflow(() => {
+      cards.forEach(c => { if (c !== card && c.classList.contains('is-open')) setOpen(c, false); });
+      setOpen(card, open);
+    });
+    if (open) {
+      setTimeout(() => {
+        const r = card.getBoundingClientRect();
+        if (r.top < 70 || r.bottom > window.innerHeight) {
+          card.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'nearest' });
+        }
+        card.querySelector('.tile-open')?.focus({ preventScroll: true });
+      }, 320);
+    }
+  });
+  card.querySelector('.tile-close').addEventListener('click', () => {
+    reflow(() => setOpen(card, false));
+    card.querySelector('.project-link').focus({ preventScroll: true });
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = document.querySelector('.project-card.is-open');
+  if (open && document.getElementById('lightbox')?.hidden !== false) {
+    reflow(() => setOpen(open, false));
+    open.querySelector('.project-link').focus({ preventScroll: true });
+  }
 });
 
 // Highlight the nav link for the section currently in view
