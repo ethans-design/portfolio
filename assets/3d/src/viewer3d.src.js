@@ -134,7 +134,7 @@ function buildChair() {
   const W = 6.4, D = 5.4, seatY = 4.4, peak = 15.5;
   const back = new THREE.Group();
   // back: vertical boards from the floor up, stepping up to the peak, each capped with a tall little pyramid
-  const n = 12, sw = W / n, peakX = -0.35, bt = 0.32;
+  const n = 12, sw = W / n, peakX = 0, bt = 0.32;
   const outline = (x) => peak - Math.abs(x - peakX) * 1.55;
   const capH = sw * 1.25;
   const capGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
@@ -320,13 +320,13 @@ function buildBag() {
 function buildBackpack() {
   const g = new THREE.Group();
   const black = mat(0x161616, 0.95), blue = mat(0x1f45a8, 0.88), red = mat(0xd8201e, 0.8), white = mat(0xe6edf4, 0.95);
-  const W = 7.6, H = 8.4, D = 2.6;
-  const body = roundBox(W, H, D, 0.8, black, 1.3);
+  const W = 7.6, H = 8.4, D = 1.9;
+  const body = roundBox(W, H, D, 0.6, black, 1.3);
   body.position.y = H / 2;
   g.add(body);
 
   // flap: one piece of fabric over the top and down the front (side profile extruded across)
-  const T = 0.22, fz0 = -D / 2 - 0.5, fz1 = D / 2 + 0.5, top = H + 0.5, drop = 2.0, rr = 0.45;
+  const T = 0.22, fz0 = -D / 2 - 0.15, fz1 = D / 2 + 0.1, top = H + 0.5, drop = 2.0, rr = 0.45;
   const p = new THREE.Shape();
   // drawn in (z, y); negated z because the extrusion is turned sideways below
   const P = (z, y) => [-z, y];
