@@ -84,11 +84,14 @@ function start() {
 
   const canvas = document.createElement('canvas');
   canvas.className = 'toybox';
+  // inline so it is pinned to the screen even if an old cached stylesheet is in use
+  Object.assign(canvas.style, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '100vh', zIndex: '40', pointerEvents: 'none' });
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
   document.documentElement.classList.add('toy-on');
   const tag = document.createElement('span');
   tag.className = 'toybox-tag';
+  Object.assign(tag.style, { position: 'fixed', left: '0', top: '0', zIndex: '41', pointerEvents: 'none' });
   tag.setAttribute('aria-hidden', 'true');
   document.body.appendChild(tag);
 
