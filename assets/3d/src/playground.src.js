@@ -18,6 +18,61 @@ const SURFACES = [
   ['.site-footer', 'wobble'],
 ];
 
+
+// The toy's collision shape follows its real outline: every vertex of the model (as you
+// see it, in its fixed three-quarter view) is flattened onto the screen, wrapped in a
+// convex hull, trimmed to a handful of corners, and extruded into a slab. So the chair
+// stands on its legs and tips over its real corners, and the can rolls off its rim.
+function outlineShape(group, k, hz) {
+  const pts = [];
+  const v = new THREE.Vector3();
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    if (!o.isMesh || o.userData.noCollide) return;
+    const pos = o.geometry.attributes.position;
+    const step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      pts.push([v.x * k, v.y * k]);
+    }
+  });
+  // a flat foot: everything within a sliver of the lowest point counts as the base, so the
+  // toy stands level instead of resting on one leg of its three-quarter view
+  let minY = Infinity, maxY = -Infinity;
+  pts.forEach((p) => { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+  const band = minY + (maxY - minY) * 0.1;
+  let xl = Infinity, xr = -Infinity;
+  pts.forEach((p) => { if (p[1] <= band) { xl = Math.min(xl, p[0]); xr = Math.max(xr, p[0]); } });
+  pts.push([xl, minY], [xr, minY]);
+  // monotone chain hull, counter-clockwise
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [], upper = [];
+  for (const p of pts) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+  let hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+  // drop the corners that matter least until it's light enough for the physics
+  const area = (i) => {
+    const n = hull.length, a = hull[(i + n - 1) % n], b = hull[i], c = hull[(i + 1) % n];
+    return Math.abs(cross(a, b, c)) / 2;
+  };
+  const isFoot = (p) => p[1] === minY && (p[0] === xl || p[0] === xr);
+  while (hull.length > 16) {
+    let best = 0, bestA = Infinity;
+    for (let i = 0; i < hull.length; i++) { if (isFoot(hull[i])) continue; const a = area(i); if (a < bestA) { bestA = a; best = i; } }
+    hull.splice(best, 1);
+  }
+  const n = hull.length;
+  const verts = [];
+  hull.forEach(([x, y]) => verts.push(new CANNON.Vec3(x, y, -hz)));
+  hull.forEach(([x, y]) => verts.push(new CANNON.Vec3(x, y, hz)));
+  const faces = [];
+  faces.push(hull.map((_, i) => n + i));                 // front, counter-clockwise from +z
+  faces.push(hull.map((_, i) => n - 1 - i));             // back
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push([i, j, n + j, n + i]); }
+  return new CANNON.ConvexPolyhedron({ vertices: verts, faces });
+}
+
 function splitText(el, mode) {
   if (el.dataset.split) return;
   el.dataset.split = '1';
@@ -120,7 +175,13 @@ function start() {
   }));
   cm(stuff, stuff, 0.55, 0.04);
   cm(stuff, hard, 0.65, 0.12);
-  const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: hard, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
+  // the screen's edges are slick glass: a toy can bump them but never hang wedged on one
+  const glass = new CANNON.Material('glass');
+  cm(stuff, glass, 0, 0.05);
+  // round bubbles (the photo, the back-to-top ball) are slick, so things roll off them
+  const slick = new CANNON.Material('slick');
+  cm(stuff, slick, 0.08, 0.1);
+  const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: glass, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
   const ceil = plane(Math.PI / 2, 0); // no floor: the bubbles are the only ground
   const left = plane(0, Math.PI / 2), right = plane(0, -Math.PI / 2);
   const back = plane(0, 0), front = plane(0, Math.PI);
@@ -167,7 +228,7 @@ function start() {
     // stay in the screen's plane and only turn like a picture frame: reads cleanly, no wobble
     body.linearFactor.set(1, 1, 0);
     body.angularFactor.set(0, 0, 1);
-    body.addShape(new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)));
+    body.addShape(outlineShape(group, k, half.z));
     world.addBody(body);
     const obj = { item, holder, body, half };
     holder.traverse((o) => { if (o.isMesh) { o.userData.obj = obj; pickables.push(o); } });
@@ -207,6 +268,11 @@ function start() {
       } else o.tippedSince = null;
       if (b.sleepState === CANNON.Body.SLEEPING) return;
       b.torque.z += b.inertia.z * (-38 * ang - 11 * b.angularVelocity.z);
+      // slim things (the can) need a bit more push to get up over their corner when lying flat
+      if (Math.abs(ang) > 0.25) {
+        const lift = b.mass * 45 * Math.hypot(o.half.x, o.half.y) * 0.75 * Math.min(1, (Math.abs(ang) - 0.25) / 0.35);
+        b.torque.z -= Math.sign(ang) * lift;
+      }
     });
   });
 
@@ -220,8 +286,8 @@ function start() {
     if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => splitText(h, 'letters'));
     if (el.hasAttribute('data-ghost')) { ghosts.push({ el, until: 0 }); return; }
     const round = el.classList.contains('tile--photo') || el.classList.contains('tile--ball');
-    const shape = round ? new CANNON.Sphere(1) : new CANNON.Box(new CANNON.Vec3(1, 0.2, 1));
-    const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape });
+    const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: round ? slick : hard });
+    body.addShape(round ? new CANNON.Sphere(1) : new CANNON.Box(new CANNON.Vec3(1, 0.2, 1)));
     body.position.set(-999, -999, 0);
     world.addBody(body);
     const sh = { el, kind, body, round, on: false, w: 0, lastHit: 0, riders: [], riding: false };
@@ -243,7 +309,7 @@ function start() {
   const park = (sh) => { sh.on = false; sh.body.position.set(-999, -999, 0); sh.body.aabbNeedsUpdate = true; sh.riders = []; };
   function ridersOf(sh) {
     if (sh.round) return [];
-    const top = sh.body.position.y + 0.2;
+    const top = sh.body.position.y;
     return objects.filter((o) => {
       if (o === held) return false;
       o.body.updateAABB();
@@ -261,20 +327,30 @@ function start() {
       const r = layoutRect(sh.el);
       const topY = (window.innerHeight - r.top) / U;
       const radius = sh.radius ??= parseFloat(getComputedStyle(sh.el).borderTopLeftRadius) || 0;
-      const w = sh.round ? r.width / U / 2 : Math.max(0.5, (r.width - Math.min(radius, 40) * 1.1) / U / 2);
+      const w = r.width / U / 2;
       const visible = r.width > 0 && r.height > 0 && !sh.el.hidden && topY > 0.6 && topY < VH - 0.6;
       if (!visible) {
         if (sh.on) { sh.riders.forEach((o) => { o.body.velocity.set(0, 0, 0); o.body.wakeUp(); }); park(sh); }
         return;
       }
       if (Math.abs(w - sh.w) > 0.01) {
-        const shape = sh.body.shapes[0];
-        if (sh.round) { shape.radius = w; shape.updateBoundingSphereRadius(); }
-        else { shape.halfExtents.set(w, 0.2, ZH); shape.updateConvexPolyhedronRepresentation(); }
-        sh.body.updateBoundingRadius();
+        const b = sh.body;
+        b.shapes.length = 0; b.shapeOffsets.length = 0; b.shapeOrientations.length = 0;
+        if (sh.round) b.addShape(new CANNON.Sphere(w));
+        else {
+          // the bubble's top edge: flat across the middle, curving down at each corner
+          // exactly like its CSS radius, so toys roll off the corners instead of a sharp lip
+          const cr = Math.max(0.15, Math.min(radius / U, w * 0.5, r.height / U / 2, 1.6));
+          const inner = Math.max(0.05, w - cr);
+          b.addShape(new CANNON.Box(new CANNON.Vec3(inner, cr / 2, ZH)), new CANNON.Vec3(0, -cr / 2, 0));
+          b.addShape(new CANNON.Sphere(cr), new CANNON.Vec3(-inner, -cr, 0));
+          b.addShape(new CANNON.Sphere(cr), new CANNON.Vec3(inner, -cr, 0));
+        }
+        b.updateBoundingRadius();
+        b.aabbNeedsUpdate = true;
         sh.w = w;
       }
-      const x = (r.left + r.width / 2) / U, y = sh.round ? topY - w : topY - 0.2;
+      const x = (r.left + r.width / 2) / U, y = sh.round ? topY - w : topY;
       if (sh.on) {
         const dx = x - sh.body.position.x, dy = y - sh.body.position.y;
         if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) {
@@ -347,7 +423,7 @@ function start() {
     roomy.sort((a, b) => load(a) - load(b) || Math.random() - 0.5);
     const sh = roomy[Math.floor(Math.random() * Math.min(2, roomy.length))];
     const { body, half } = o;
-    const room = Math.max(0, sh.w - half.x - 0.2);
+    const room = Math.max(0, sh.w - half.x - 1.2);
     const x = THREE.MathUtils.clamp(sh.body.position.x + (Math.random() * 2 - 1) * room, half.x + 0.3, VW - half.x - 0.3);
     o.tippedSince = null;
     o.target = sh;
