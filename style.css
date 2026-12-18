@@ -321,7 +321,7 @@ section {
 
 /* the photo is a round bubble */
 .tile.tile--photo {
-  grid-column: 10 / span 3;
+  grid-column: 1 / span 3;
   grid-row: 1;
   justify-self: center;
   width: 100%;
@@ -342,7 +342,7 @@ section {
 }
 
 .tile.tile--links {
-  grid-column: 1 / span 3;
+  grid-column: 10 / span 3;
   grid-row: 1;
   align-self: center;
   display: flex;
@@ -753,8 +753,8 @@ section {
   .tile, .tile.tile--links { grid-column: span 6; }
   .tile.tile--hello, .tile.tile--feature, .tile.tile--skills { grid-column: 1 / -1; grid-row: auto; }
   .tile.tile--hello { grid-row: 1; }
-  .tile.tile--photo { grid-column: 7 / span 6; grid-row: 2; width: min(100%, 280px); }
-  .tile.tile--links { grid-column: 1 / span 6; grid-row: 2; align-self: center; }
+  .tile.tile--photo { grid-column: 1 / span 6; grid-row: 2; width: min(100%, 280px); }
+  .tile.tile--links { grid-column: 7 / span 6; grid-row: 2; align-self: center; }
   .tile.tile--head { grid-column: 1 / span 10; }
 }
 
