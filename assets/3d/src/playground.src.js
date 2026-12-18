@@ -122,8 +122,8 @@ function start() {
     contactEquationStiffness: 5e6, contactEquationRelaxation: 4,
     frictionEquationStiffness: 5e6, frictionEquationRelaxation: 4,
   }));
-  cm(stuff, stuff, 0.5, 0.15);
-  cm(stuff, hard, 0.6, 0.3);
+  cm(stuff, stuff, 0.55, 0.04);
+  cm(stuff, hard, 0.65, 0.12);
   const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: hard, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
   const ceil = plane(Math.PI / 2, 0); // no floor: the bubbles are the only ground
   const left = plane(0, Math.PI / 2), right = plane(0, -Math.PI / 2);
@@ -184,6 +184,17 @@ function start() {
 
   // toys that land on their side slowly roll back up onto their feet, like weebles,
   // so the page ends up tidy instead of a pile of things lying edge-on
+  // a speed limit: nothing should ever get launched, whatever the contacts do
+  const MAXV = 26, MAXW = 7;
+  world.addEventListener('postStep', () => {
+    objects.forEach(({ body }) => {
+      const v = body.velocity, len = v.length();
+      if (len > MAXV) v.scale(MAXV / len, v);
+      const w = body.angularVelocity;
+      if (Math.abs(w.z) > MAXW) w.z = Math.sign(w.z) * MAXW;
+    });
+  });
+
   world.addEventListener('preStep', () => {
     objects.forEach((o) => {
       const b = o.body;
@@ -199,7 +210,7 @@ function start() {
         if (b.sleepState !== CANNON.Body.AWAKE) b.wakeUp();
       } else o.tippedSince = null;
       if (b.sleepState === CANNON.Body.SLEEPING) return;
-      b.torque.z += b.inertia.z * (-70 * ang - 12 * b.angularVelocity.z);
+      b.torque.z += b.inertia.z * (-38 * ang - 11 * b.angularVelocity.z);
     });
   });
 
@@ -221,6 +232,14 @@ function start() {
     body.shelf = sh;
     shelves.push(sh);
   }));
+  // where a bubble sits in the layout, ignoring its hover tilt, jelly squash and pop-in,
+  // so the ledges stay perfectly still unless the page actually moves
+  function layoutRect(el) {
+    let x = 0, y = 0, n = el;
+    while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    const left = x - window.scrollX, top = y - window.scrollY;
+    return { left, top, width: el.offsetWidth, height: el.offsetHeight, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+  }
   // Scrolling: things resting on a surface ride along with it, surfaces with nothing on
   // them step aside so they never shove into anything, and they come back once the
   // page stops, only where they're clear. Nothing gets flung.
@@ -243,7 +262,7 @@ function start() {
   function syncShelves() {
     const scrolling = performance.now() < scrollingUntil;
     shelves.forEach((sh) => {
-      const r = sh.el.getBoundingClientRect();
+      const r = layoutRect(sh.el);
       const topY = (window.innerHeight - r.top) / U;
       const radius = sh.radius ??= parseFloat(getComputedStyle(sh.el).borderTopLeftRadius) || 0;
       const w = sh.round ? r.width / U / 2 : Math.max(0.5, (r.width - Math.min(radius, 40) * 1.1) / U / 2);
@@ -394,7 +413,9 @@ function start() {
     const b = held.body;
     hand.position.set(hit.point.x, hit.point.y, 0);
     const local = b.pointToLocalFrame(new CANNON.Vec3(hit.point.x, hit.point.y, b.position.z));
-    joint = new CANNON.PointToPointConstraint(b, local, hand, new CANNON.Vec3(0, 0, 0), 500 * b.mass);
+    joint = new CANNON.PointToPointConstraint(b, local, hand, new CANNON.Vec3(0, 0, 0), 220 * b.mass);
+    // a soft spring: the toy follows the pointer smoothly instead of snapping to it
+    joint.equations.forEach((eq) => { eq.setSpookParams(3e5, 5, 1 / 120); });
     world.addConstraint(joint);
     b.angularDamping = 0.95;
     b.linearDamping = 0.4;
@@ -411,7 +432,7 @@ function start() {
     if (held) {
       const now = performance.now();
       trail.push({ x: e.clientX, y: e.clientY, t: now });
-      while (trail.length > 2 && now - trail[0].t > 80) trail.shift();
+      while (trail.length > 2 && now - trail[0].t > 120) trail.shift();
       const [x, y] = toWorld(e.clientX, e.clientY);
       hand.position.set(THREE.MathUtils.clamp(x, 0.2, VW - 0.2), THREE.MathUtils.clamp(y, 0.2, VH + 6), 0);
       return;
@@ -434,12 +455,16 @@ function start() {
     const first = trail[0], last = trail[trail.length - 1];
     const span = first && last ? (last.t - first.t) / 1000 : 0;
     const stale = last ? performance.now() - last.t > 60 : true;
-    if (span > 0.012 && !stale) {
+    if (span > 0.03 && !stale) {
       let vx = (last.x - first.x) / span / U, vy = -(last.y - first.y) / span / U;
-      const len = Math.hypot(vx, vy), max = 30;
-      if (len > max) { vx *= max / len; vy *= max / len; }
-      b.velocity.set(vx * 0.85, vy * 0.85, 0);
-      b.angularVelocity.set(0, 0, THREE.MathUtils.clamp(-vx * 0.06, -4, 4));
+      // soft response: small flicks barely move, real throws ease toward a cap
+      // (no flick ever launches a toy across the page)
+      const len = Math.hypot(vx, vy), max = 20;
+      const out = len < 5 ? 0 : max * (1 - Math.exp(-(len - 5) / 28));
+      const k = len > 0 ? out / len : 0;
+      vx *= k; vy *= k;
+      b.velocity.set(vx, vy, 0);
+      b.angularVelocity.set(0, 0, THREE.MathUtils.clamp(-vx * 0.05, -2.5, 2.5));
     } else { b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
     const tapped = e && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 5 && performance.now() - downAt.t < 260;
     if (tapped && e.detail >= 2) {
