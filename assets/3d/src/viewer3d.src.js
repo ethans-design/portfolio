@@ -28,15 +28,17 @@ function box(w, h, d, m, x = 0, y = 0, z = 0) {
 }
 
 // Soft rounded box (for fabric things)
-function roundBox(w, h, d, r, m) {
+function roundBox(w, h, d, r, m, corner = r) {
   const s = new THREE.Shape();
-  const x = -w / 2, y = -h / 2;
+  const x = -w / 2, y = -h / 2, k = corner;
+  const r_ = r; r = k;
   s.moveTo(x + r, y);
   s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
   s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
   s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
   s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
-  const g = new THREE.ExtrudeGeometry(s, { depth: d - r * 2, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: 5, curveSegments: 8 });
+  r = r_;
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - r * 2, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: 8, curveSegments: 12 });
   g.translate(0, 0, -(d - r * 2) / 2);
   return new THREE.Mesh(g, m);
 }
@@ -131,19 +133,21 @@ function buildChair() {
   const log = mat(0xffffff, 0.85, 0, { map: woodTexture('#2c2b2a', '#111', '#5a5753') });
   const W = 6.4, D = 5.4, seatY = 4.4, peak = 15.5;
   const back = new THREE.Group();
-  // back: vertical boards from the floor up, tops cut on a slant so the edges step like a saw
-  const n = 12, sw = W / n, peakX = -0.35;
+  // back: vertical boards from the floor up, stepping up to the peak, each capped with a tall little pyramid
+  const n = 12, sw = W / n, peakX = -0.35, bt = 0.32;
   const outline = (x) => peak - Math.abs(x - peakX) * 1.55;
+  const capH = sw * 1.25;
+  const capGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
+  capGeo.rotateY(Math.PI / 4);
   for (let i = 0; i < n; i++) {
-    const x0 = -W / 2 + i * sw, x1 = x0 + sw - 0.05;
-    const inner = Math.abs(x0 - peakX) < Math.abs(x1 - peakX) ? x0 : x1;
-    const outer = inner === x0 ? x1 : x0;
-    const hi = outline(inner) + 0.35, lo = outline(outer) - 0.35;
-    const s = new THREE.Shape();
-    const yl = inner === x0 ? hi : lo, yr = inner === x0 ? lo : hi;
-    s.moveTo(x0, 0); s.lineTo(x1, 0); s.lineTo(x1, Math.min(yr, peak)); s.lineTo(x0, Math.min(yl, peak)); s.closePath();
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: false }), paint);
-    back.add(m);
+    const xc = -W / 2 + sw / 2 + i * sw, bw = sw - 0.05;
+    const h = outline(xc) - capH;
+    const slat = box(bw, h, bt, paint, xc, h / 2, bt / 2);
+    back.add(slat);
+    const cap = new THREE.Mesh(capGeo, paint);
+    cap.scale.set(bw, capH, bt);
+    cap.position.set(xc, h + capH / 2, bt / 2);
+    back.add(cap);
   }
   back.position.z = -D / 2;
   back.rotation.x = -0.07; // slight lean back
@@ -207,8 +211,8 @@ function buildLamp() {
   plates.forEach((w, i) => { y += i === 0 ? 0.25 : 0.45; g.add(box(w, t, w, wood, 0, y + t / 2, 0)); y += t; });
   g.add(box(0.3, y - (t + H) + 0.05, 0.3, wood, 0, (t + H + y) / 2, 0));
   // cross finial: two notched fins slotted together
-  g.add(box(0.9, 0.5, 0.1, wood, 0, y + 0.25, 0));
-  g.add(box(0.1, 0.5, 0.9, wood, 0, y + 0.25, 0));
+  g.add(box(0.9, 0.3, 0.1, wood, 0, y + 0.15, 0));
+  g.add(box(0.1, 0.3, 0.9, wood, 0, y + 0.15, 0));
   const light = new THREE.PointLight(0xff8a7a, 25, 18, 1.6);
   light.position.set(0, 3.5, 0);
   g.add(light);
@@ -317,12 +321,12 @@ function buildBackpack() {
   const g = new THREE.Group();
   const black = mat(0x161616, 0.95), blue = mat(0x1f45a8, 0.88), red = mat(0xd8201e, 0.8), white = mat(0xe6edf4, 0.95);
   const W = 7.6, H = 8.4, D = 2.6;
-  const body = roundBox(W, H, D, 0.5, black);
+  const body = roundBox(W, H, D, 0.8, black, 1.3);
   body.position.y = H / 2;
   g.add(body);
 
   // flap: one piece of fabric over the top and down the front (side profile extruded across)
-  const T = 0.22, fz0 = -D / 2 - 0.05, fz1 = D / 2 + 0.12, top = H + 0.05, drop = 1.7, rr = 0.45;
+  const T = 0.22, fz0 = -D / 2 - 0.5, fz1 = D / 2 + 0.5, top = H + 0.5, drop = 2.0, rr = 0.45;
   const p = new THREE.Shape();
   // drawn in (z, y); negated z because the extrusion is turned sideways below
   const P = (z, y) => [-z, y];
@@ -333,7 +337,7 @@ function buildBackpack() {
   p.lineTo(...P(fz1, top - rr + 0.1)); p.quadraticCurveTo(...P(fz1, top), ...P(fz1 - rr + 0.1, top));
   p.lineTo(...P(fz0 + rr, top)); p.quadraticCurveTo(...P(fz0 + T, top), ...P(fz0 + T, top - rr));
   p.lineTo(...P(fz0 + T, top - 0.5)); p.closePath();
-  const fw = W - 0.3;
+  const fw = W + 0.55;
   const flapGeo = new THREE.ExtrudeGeometry(p, { depth: fw, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3, curveSegments: 10 });
   flapGeo.translate(0, 0, -fw / 2);
   const flap = new THREE.Mesh(flapGeo, blue);
@@ -343,13 +347,19 @@ function buildBackpack() {
   // puffy four point star, like a stuffed pillow
   // shuriken: a small square with a triangle on each side (base = the side), turned so the points sit on the diagonals
   const s = new THREE.Shape();
-  const hs = 1.0, blade = 2.3;
+  const hs = 0.85, blade = 2.9, fr = 0.28; // fr: fillet on every corner
   const raw = [[-hs, hs], [0, hs + blade], [hs, hs], [hs + blade, 0], [hs, -hs], [0, -hs - blade], [-hs, -hs], [-hs - blade, 0]];
   const rot = Math.PI / 4;
-  raw.map(([x, y]) => [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)])
-    .forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  const SP = raw.map(([x, y]) => new THREE.Vector2(x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)));
+  SP.forEach((v, i) => {
+    const prev = SP[(i + SP.length - 1) % SP.length], next = SP[(i + 1) % SP.length];
+    const r = i % 2 ? fr * 0.6 : fr; // tips a touch sharper than the inner corners
+    const a1 = v.clone().add(prev.clone().sub(v).setLength(r)), a2 = v.clone().add(next.clone().sub(v).setLength(r));
+    if (i === 0) s.moveTo(a1.x, a1.y); else s.lineTo(a1.x, a1.y);
+    s.quadraticCurveTo(v.x, v.y, a2.x, a2.y);
+  });
   s.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.12, bevelSegments: 8, curveSegments: 4 });
+  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.55, bevelSize: 0.16, bevelSegments: 10, curveSegments: 8 });
   const star = new THREE.Mesh(starGeo, white);
   star.position.set(0, H * 0.4, D / 2 + 0.75);
   g.add(star);
@@ -361,8 +371,8 @@ function buildBackpack() {
   const c = new THREE.Shape();
   crestPts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.closePath();
-  const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.1, bevelSegments: 6 }), red);
-  crest.position.set(0, top - drop + 0.15, fz1 + T + 0.12);
+  const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.1, bevelSegments: 6 }), red);
+  crest.position.set(0, (top + T + top - drop) / 2, fz1 + T + 0.1);
   g.add(crest);
 
   // padded red crossbody strap across the back, top corner to the opposite bottom corner
