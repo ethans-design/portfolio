@@ -19,6 +19,7 @@ const ITEMS = [
 // page things the objects can land on, and how each one reacts to a hit
 const SURFACES = [
   ['.bento > .tile', 'tile'],
+  ['.site-footer', 'wobble'],
 ];
 
 function splitText(el, mode) {
@@ -63,13 +64,20 @@ function react(el, kind, clientX, strength) {
   } else if (kind === 'tile' || kind === 'wobble') {
     // a hit tile wobbles (big tiles less), and any heading in it hops
     if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => react(h, 'letters', clientX, strength));
+    // jelly: the bubble squashes under the hit, springs back, and leans a touch
+    // toward the side that was hit
     const r = el.getBoundingClientRect();
     const side = clientX < r.left + r.width / 2 ? -1 : 1;
-    const a = 2.5 * k * side * Math.min(1, 320 / r.width);
+    const big = Math.min(1, 320 / r.width);
+    const a = 1.4 * k * side * big;
+    const sq = 0.045 * k * (0.5 + 0.5 * big);
     el.animate([
-      { rotate: '0deg', scale: '1' }, { rotate: `${a}deg`, scale: `${1 - 0.03 * k}` },
-      { rotate: `${-a * 0.6}deg` }, { rotate: `${a * 0.3}deg` }, { rotate: '0deg', scale: '1' },
-    ], { duration: 700, easing: 'ease-out' });
+      { rotate: '0deg', scale: '1 1' },
+      { rotate: `${a}deg`, scale: `${1 + sq * 0.6} ${1 - sq}`, offset: 0.18 },
+      { rotate: `${-a * 0.5}deg`, scale: `${1 - sq * 0.35} ${1 + sq * 0.5}`, offset: 0.45 },
+      { rotate: `${a * 0.2}deg`, scale: `${1 + sq * 0.12} ${1 - sq * 0.15}`, offset: 0.72 },
+      { rotate: '0deg', scale: '1 1' },
+    ], { duration: 720, easing: 'cubic-bezier(.25,.8,.35,1)' });
   } else if (kind === 'pop') {
     el.animate([{ scale: '1' }, { scale: `${1 + 0.12 * k}`, offset: 0.3 }, { scale: '1' }], { duration: 380, easing: 'ease-out' });
   }
@@ -77,7 +85,7 @@ function react(el, kind, clientX, strength) {
 
 function start() {
   const U = window.innerWidth < 700 ? 30 : 40; // css px per world unit
-  const shrink = window.innerWidth < 700 ? 0.78 : 1;
+  const shrink = window.innerWidth < 700 ? 0.72 : 1;
 
   const canvas = document.createElement('canvas');
   canvas.className = 'toybox';
@@ -86,11 +94,6 @@ function start() {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
   document.documentElement.classList.add('toy-on');
-  const tag = document.createElement('span');
-  tag.className = 'toybox-tag';
-  Object.assign(tag.style, { position: 'fixed', left: '0', top: '0', zIndex: '41', pointerEvents: 'none' });
-  tag.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(tag);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -122,7 +125,7 @@ function start() {
   cm(stuff, stuff, 0.5, 0.15);
   cm(stuff, hard, 0.6, 0.3);
   const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: hard, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
-  const floor = plane(-Math.PI / 2, 0), ceil = plane(Math.PI / 2, 0);
+  const ceil = plane(Math.PI / 2, 0); // no floor: the bubbles are the only ground
   const left = plane(0, Math.PI / 2), right = plane(0, -Math.PI / 2);
   const back = plane(0, 0), front = plane(0, Math.PI);
 
@@ -130,12 +133,12 @@ function start() {
   const pickables = [];
   let VW = 1, VH = 1, ZH = 2;
   function resize() {
+    shelves?.forEach((sh) => { sh.radius = undefined; });
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     VW = w / U; VH = h / U;
     camera.left = 0; camera.right = VW; camera.top = VH; camera.bottom = 0;
     camera.updateProjectionMatrix();
-    floor.position.set(0, 0, 0);
     ceil.position.set(0, VH + 14, 0);
     left.position.set(0, 0, 0);
     right.position.set(VW, 0, 0);
@@ -200,17 +203,23 @@ function start() {
     });
   });
 
-  // page surfaces: thin kinematic shelves on top of each element, kept in step with scrolling
+  // page surfaces: every solid bubble gets a thin kinematic ledge along its top (pulled in
+  // at the rounded corners); the round photo is a real ball the toys roll off. Bubbles
+  // marked data-ghost let the toys fall straight through.
   const shelves = [];
+  const ghosts = [];
   SURFACES.forEach(([sel, kind]) => document.querySelectorAll(sel).forEach((el) => {
     if (kind === 'letters' || kind === 'words') splitText(el, kind);
     if (kind === 'tile') el.querySelectorAll('h1').forEach((h) => splitText(h, 'letters'));
-    const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape: new CANNON.Box(new CANNON.Vec3(1, 0.2, 1)) });
+    if (el.hasAttribute('data-ghost')) { ghosts.push({ el, until: 0 }); return; }
+    const round = el.classList.contains('tile--photo');
+    const shape = round ? new CANNON.Sphere(1) : new CANNON.Box(new CANNON.Vec3(1, 0.2, 1));
+    const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: hard, shape });
     body.position.set(-999, -999, 0);
     world.addBody(body);
-    const s = { el, kind, body, on: false, w: 0, lastHit: 0, riders: [], riding: false };
-    body.shelf = s;
-    shelves.push(s);
+    const sh = { el, kind, body, round, on: false, w: 0, lastHit: 0, riders: [], riding: false };
+    body.shelf = sh;
+    shelves.push(sh);
   }));
   // Scrolling: things resting on a surface ride along with it, surfaces with nothing on
   // them step aside so they never shove into anything, and they come back once the
@@ -218,6 +227,7 @@ function start() {
   let scrollingUntil = 0;
   const park = (sh) => { sh.on = false; sh.body.position.set(-999, -999, 0); sh.body.aabbNeedsUpdate = true; sh.riders = []; };
   function ridersOf(sh) {
+    if (sh.round) return [];
     const top = sh.body.position.y + 0.2;
     return objects.filter((o) => {
       if (o === held) return false;
@@ -235,19 +245,21 @@ function start() {
     shelves.forEach((sh) => {
       const r = sh.el.getBoundingClientRect();
       const topY = (window.innerHeight - r.top) / U;
-      const w = r.width / U / 2;
-      const visible = r.width > 0 && r.height > 0 && topY > 0.6 && topY < VH - 0.6;
+      const radius = sh.radius ??= parseFloat(getComputedStyle(sh.el).borderTopLeftRadius) || 0;
+      const w = sh.round ? r.width / U / 2 : Math.max(0.5, (r.width - Math.min(radius, 40) * 1.1) / U / 2);
+      const visible = r.width > 0 && r.height > 0 && !sh.el.hidden && topY > 0.6 && topY < VH - 0.6;
       if (!visible) {
         if (sh.on) { sh.riders.forEach((o) => { o.body.velocity.set(0, 0, 0); o.body.wakeUp(); }); park(sh); }
         return;
       }
       if (Math.abs(w - sh.w) > 0.01) {
-        sh.body.shapes[0].halfExtents.set(w, 0.2, ZH);
-        sh.body.shapes[0].updateConvexPolyhedronRepresentation();
+        const shape = sh.body.shapes[0];
+        if (sh.round) { shape.radius = w; shape.updateBoundingSphereRadius(); }
+        else { shape.halfExtents.set(w, 0.2, ZH); shape.updateConvexPolyhedronRepresentation(); }
         sh.body.updateBoundingRadius();
         sh.w = w;
       }
-      const x = (r.left + r.width / 2) / U, y = topY - 0.2;
+      const x = (r.left + r.width / 2) / U, y = sh.round ? topY - w : topY - 0.2;
       if (sh.on) {
         const dx = x - sh.body.position.x, dy = y - sh.body.position.y;
         if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) {
@@ -288,38 +300,71 @@ function start() {
     react(s.el, s.kind, obj.body.position.x * U, v);
   }
 
-  // Drop: the toys drift in one at a time from just above the screen, slowed like
-  // they're on little parachutes, and land softly; the slowing ends at the first touch.
-  const dropTimers = [];
-  function drop() {
-    dropTimers.splice(0).forEach(clearTimeout);
-    const order = objects.map((_, i) => i).sort(() => Math.random() - 0.5);
-    order.forEach((idx, j) => {
-      const o = objects[idx];
-      const { body, half } = o;
-      if (body.world) world.removeBody(body);
-      o.holder.visible = false;
-      body.position.set(VW / 2, VH + 200, 0);
-      dropTimers.push(setTimeout(() => {
-        o.tippedSince = null;
-        const pad = Math.max(half.x, half.y) + 0.3;
-        // spread them out across the width so they don't stack in one spot
-        const lane = (j + 0.5) / order.length;
-        const x = pad + (lane + (Math.random() - 0.5) * 0.12) * Math.max(0.1, VW - pad * 2);
-        body.position.set(Math.min(VW - pad, Math.max(pad, x)), VH + half.y + 0.5, 0);
-        body.previousPosition.copy(body.position);
-        body.interpolatedPosition.copy(body.position);
-        body.quaternion.setFromEuler(0, 0, (Math.random() - 0.5) * 0.4);
-        body.velocity.set((Math.random() - 0.5) * 1.5, -3, 0);
-        body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 0.6);
-        body.linearDamping = 0.996;
-        o.floating = true;
-        world.addBody(body);
-        body.wakeUp();
-        o.holder.visible = true;
-        needsRender = true;
-      }, 350 + j * 420));
+  // Toys only ever rest on bubbles. Anything that falls past the bottom of the screen
+  // (or starts the page) waits a moment, then drifts down from just above the screen
+  // over a solid bubble in view, slowed like a little parachute until it first touches.
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+  function rehome(o, delay = 0) {
+    if (o.body.world) world.removeBody(o.body);
+    o.holder.visible = false;
+    o.waiting = true;
+    o.readyAt = performance.now() + delay;
+    o.body.position.set(VW / 2, VH + 200, 0);
+    o.body.velocity.set(0, 0, 0);
+  }
+  function landingSpots() {
+    // solid bubbles whose tops are in view, with room for a toy
+    return shelves.filter((sh) => sh.on && !sh.round && sh.body.position.y < VH - 2.5 && sh.w > 1.2);
+  }
+  function spawn(o) {
+    const spots = landingSpots();
+    if (!spots.length) return false;
+    // prefer the bubble with the fewest toys on it, then a random one of those
+    // a bubble holds about one toy per three units of width; past that, toys wait in
+    // the wings until a bubble with room scrolls into view (no towers of toys)
+    const load = (sh) => objects.filter((x) => !x.waiting && x !== o && x.body.world &&
+      ((x.floating && x.target === sh) ||
+      (Math.abs(x.body.position.x - sh.body.position.x) < sh.w + 0.5 &&
+      x.body.position.y > sh.body.position.y && x.body.position.y < sh.body.position.y + 7))).length;
+    const roomy = spots.filter((sh) => load(sh) < Math.max(1, Math.floor((sh.w * 2) / 3.2)));
+    if (!roomy.length) return false;
+    roomy.sort((a, b) => load(a) - load(b) || Math.random() - 0.5);
+    const sh = roomy[Math.floor(Math.random() * Math.min(2, roomy.length))];
+    const { body, half } = o;
+    const room = Math.max(0, sh.w - half.x - 0.2);
+    const x = THREE.MathUtils.clamp(sh.body.position.x + (Math.random() * 2 - 1) * room, half.x + 0.3, VW - half.x - 0.3);
+    o.tippedSince = null;
+    o.target = sh;
+    body.position.set(x, VH + half.y + 0.4, 0);
+    body.previousPosition.copy(body.position);
+    body.interpolatedPosition.copy(body.position);
+    body.quaternion.setFromEuler(0, 0, (Math.random() - 0.5) * 0.35);
+    body.previousQuaternion.copy(body.quaternion);
+    body.interpolatedQuaternion.copy(body.quaternion);
+    body.velocity.set(0, -3, 0);
+    body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 0.5);
+    body.linearDamping = 0.996;
+    o.floating = true;
+    o.waiting = false;
+    world.addBody(body);
+    body.wakeUp();
+    o.holder.position.copy(body.position);
+    o.holder.quaternion.copy(body.quaternion);
+    o.holder.visible = true;
+    return true;
+  }
+  function serveWaiting() {
+    const now = performance.now();
+    if (now - lastScroll < 450) return;           // let the page settle first
+    let spawned = 0;
+    objects.forEach((o) => {
+      if (!o.waiting || now < o.readyAt || spawned) return;
+      if (spawn(o)) { spawned++; objects.forEach((x) => { if (x.waiting) x.readyAt = Math.max(x.readyAt, now + 380); }); }
     });
+  }
+  function drop() {
+    objects.map((o) => o).sort(() => Math.random() - 0.5).forEach((o, j) => rehome(o, 300 + j * 380));
   }
 
   // grabbing: the layer lets clicks through, so listen on the page and only take
@@ -334,7 +379,7 @@ function start() {
   function pick(x, y) {
     ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObjects(pickables, false)[0];
+    const hit = raycaster.intersectObjects(pickables, false).find((h) => !h.object.userData.obj.waiting);
     return hit ? { obj: hit.object.userData.obj, point: hit.point } : null;
   }
   const toWorld = (x, y) => [x / U, (window.innerHeight - y) / U];
@@ -357,7 +402,6 @@ function start() {
     trail.length = 0;
     trail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
     document.documentElement.classList.add('toy-grabbing');
-    tag.classList.remove('is-on');
   });
   // phones: a finger that lands on an object drags it instead of scrolling
   window.addEventListener('touchstart', (e) => { if (held) e.preventDefault(); }, { passive: false });
@@ -376,11 +420,6 @@ function start() {
     const hit = pick(e.clientX, e.clientY);
     hovered = hit ? hit.obj : null;
     document.documentElement.classList.toggle('toy-over', !!hovered);
-    if (hovered) {
-      tag.textContent = hovered.item.key === 'can' ? 'mnty can' : hovered.item.key;
-      tag.style.transform = `translate(${e.clientX + 14}px, ${e.clientY - 30}px)`;
-      tag.classList.add('is-on');
-    } else tag.classList.remove('is-on');
   });
 
   function release(e) {
@@ -423,22 +462,44 @@ function start() {
   syncShelves();
   drop();
 
+  // a toy falling through a soft bubble makes it glow for a moment
+  let passTick = 0;
+  function passThrough() {
+    if (!ghosts.length || ++passTick % 4) return;
+    const now = performance.now();
+    const boxes = objects.filter((o) => !o.waiting && o.body.velocity.length() > 2).map((o) => {
+      const x = o.body.position.x * U, y = window.innerHeight - o.body.position.y * U;
+      return [x - o.half.x * U * 0.6, y - o.half.y * U * 0.6, x + o.half.x * U * 0.6, y + o.half.y * U * 0.6];
+    });
+    ghosts.forEach((g) => {
+      const r = g.el.getBoundingClientRect();
+      const hit = boxes.some(([a, b, c, d]) => a < r.right && c > r.left && b < r.bottom && d > r.top);
+      if (hit) { g.until = now + 450; g.el.classList.add('is-passing'); }
+      else if (g.until && now > g.until) { g.until = 0; g.el.classList.remove('is-passing'); }
+    });
+  }
+
   const timer = new THREE.Timer();
   let needsRender = true;
   renderer.setAnimationLoop(() => {
     timer.update();
     const dt = Math.min(timer.getDelta(), 1 / 20);
     syncShelves();
+    serveWaiting();
     world.step(1 / 120, dt, 8);
     let moving = !!held;
-    objects.forEach(({ holder, body }) => {
-      if (body.position.y < -4 || body.position.x < -4 || body.position.x > VW + 4) {
-        body.position.set(VW / 2, VH + 3, 0); body.velocity.set(0, 0, 0); body.wakeUp();
+    objects.forEach((o) => {
+      const { holder, body, half } = o;
+      if (o.waiting) return;
+      // fell off the bottom (or got flung sideways out of the page): send it home
+      if (o !== held && (body.position.y < -Math.max(half.x, half.y) - 0.5 || body.position.x < -4 || body.position.x > VW + 4)) {
+        rehome(o, 500); moving = true; return;
       }
       if (body.sleepState !== CANNON.Body.SLEEPING) moving = true;
       holder.position.copy(body.interpolatedPosition);
       holder.quaternion.copy(body.interpolatedQuaternion);
     });
+    passThrough();
     if (moving || needsRender) { renderer.render(scene, camera); needsRender = false; }
   });
   THREE.DefaultLoadingManager.onLoad = () => { needsRender = true; };
