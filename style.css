@@ -393,7 +393,8 @@ section {
 /* projects heading tile */
 .tile.tile--head {
   grid-column: 1 / span 7;
-  border-radius: 999px;
+  /* a pill while it fits on one line (about 81px tall), a rounded box when the filters wrap */
+  border-radius: 41px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -767,7 +768,10 @@ section {
   .tile.tile--hello { width: 100%; padding: 30px 26px; }
   .tile.tile--photo { width: 62%; }
   .tile.tile--ball { width: 50%; justify-self: center !important; }
-  .tile.tile--head { margin-top: 10px; padding: 14px 14px 14px 24px; }
+  /* the projects bar wraps onto two lines on phones, so it's a rounded box, not a pill */
+  .tile.tile--head { margin-top: 10px; padding: 20px 22px 22px; border-radius: var(--r); gap: 14px; }
+  .tile--head .filters { gap: 8px; }
+  .tile--head .filter { padding: 7px 15px; font-size: 0.86rem; }
   .tile.project-card.is-open { width: 100%; }
   .tile--feature:not(.is-open) .project-link { min-height: 360px; }
   .project-card.is-open { grid-template-columns: minmax(0, 1fr); }
