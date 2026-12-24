@@ -1,22 +1,19 @@
-// Homepage playground: Ethan's objects drop from above the screen, land on the bottom
-// of whatever part of the page you're looking at, and can be grabbed and thrown
-// anywhere. They land on and ride headings, text, cards and the photo, and those
-// react when hit. A see-through, click-through layer fixed over the page.
+// Homepage playground: once you scroll past the top of the page, Ethan's MNTY can drops
+// in and flops around along the bottom of the screen, where it can be grabbed and thrown.
+// A see-through, click-through layer fixed over the page.
 // three.js for drawing, cannon-es for physics. Bundled into assets/3d/playground.js.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BUILDERS } from './models.js';
 
+// just the MNTY can: it waits until you scroll past the top of the page, then drops
+// once and flops around along the bottom of the screen, where you can play with it
 const ITEMS = [
-  { key: 'chair', turn: 0.55, size: 5.2, mass: 4, href: 'hardgoods/index.html#chair' },
   { key: 'can', turn: -0.4, size: 2.6, mass: 0.6, round: true },
 ];
 // page things the objects can land on, and how each one reacts to a hit
-const SURFACES = [
-  ['.bento > .tile', 'tile'],
-  ['.site-footer', 'wobble'],
-];
+const SURFACES = [];
 
 
 // The toy's collision shape follows its real outline: every vertex of the model (as you
@@ -182,7 +179,11 @@ function start() {
   const slick = new CANNON.Material('slick');
   cm(stuff, slick, 0.08, 0.1);
   const plane = (rx, ry) => { const b = new CANNON.Body({ mass: 0, material: glass, shape: new CANNON.Plane() }); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
-  const ceil = plane(Math.PI / 2, 0); // no floor: the bubbles are the only ground
+  const ceil = plane(Math.PI / 2, 0);
+  // the bottom edge of the screen is the floor the can lands and rolls around on
+  const floor = new CANNON.Body({ mass: 0, material: hard, shape: new CANNON.Plane() });
+  floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+  world.addBody(floor);
   const left = plane(0, Math.PI / 2), right = plane(0, -Math.PI / 2);
   const back = plane(0, 0), front = plane(0, Math.PI);
 
@@ -404,29 +405,11 @@ function start() {
     o.body.position.set(VW / 2, VH + 200, 0);
     o.body.velocity.set(0, 0, 0);
   }
-  function landingSpots() {
-    // solid bubbles whose tops are in view, with room for a toy
-    return shelves.filter((sh) => sh.on && !sh.round && sh.body.position.y < VH - 2.5 && sh.w > 1.2);
-  }
   function spawn(o) {
-    const spots = landingSpots();
-    if (!spots.length) return false;
-    // prefer the bubble with the fewest toys on it, then a random one of those
-    // a bubble holds about one toy per three units of width; past that, toys wait in
-    // the wings until a bubble with room scrolls into view (no towers of toys)
-    const load = (sh) => objects.filter((x) => !x.waiting && x !== o && x.body.world &&
-      ((x.floating && x.target === sh) ||
-      (Math.abs(x.body.position.x - sh.body.position.x) < sh.w + 0.5 &&
-      x.body.position.y > sh.body.position.y && x.body.position.y < sh.body.position.y + 7))).length;
-    const roomy = spots.filter((sh) => load(sh) < Math.max(1, Math.floor((sh.w * 2) / 3.2)));
-    if (!roomy.length) return false;
-    roomy.sort((a, b) => load(a) - load(b) || Math.random() - 0.5);
-    const sh = roomy[Math.floor(Math.random() * Math.min(2, roomy.length))];
+    if (!dropArmed) return false;
     const { body, half } = o;
-    const room = Math.max(0, sh.w - half.x - 1.2);
-    const x = THREE.MathUtils.clamp(sh.body.position.x + (Math.random() * 2 - 1) * room, half.x + 0.3, VW - half.x - 0.3);
+    const x = VW * (0.35 + Math.random() * 0.3);
     o.tippedSince = null;
-    o.target = sh;
     body.position.set(x, VH + half.y + 0.4, 0);
     body.previousPosition.copy(body.position);
     body.interpolatedPosition.copy(body.position);
@@ -435,7 +418,7 @@ function start() {
     body.interpolatedQuaternion.copy(body.quaternion);
     body.velocity.set(0, -3, 0);
     body.angularVelocity.set(0, 0, (Math.random() - 0.5) * 0.5);
-    body.linearDamping = 0.996;
+    body.linearDamping = 0.08;
     o.floating = true;
     o.waiting = false;
     world.addBody(body);
@@ -447,7 +430,6 @@ function start() {
   }
   function serveWaiting() {
     const now = performance.now();
-    if (now - lastScroll < 450) return;           // let the page settle first
     let spawned = 0;
     objects.forEach((o) => {
       if (!o.waiting || now < o.readyAt || spawned) return;
@@ -455,8 +437,21 @@ function start() {
     });
   }
   function drop() {
-    objects.map((o) => o).sort(() => Math.random() - 0.5).forEach((o, j) => rehome(o, 300 + j * 380));
+    objects.forEach((o, j) => rehome(o, 200 + j * 380));
   }
+  // nothing at the top of the page: the can drops the first time you scroll past the
+  // intro row (the about bubble is mostly off the top of the screen)
+  let dropArmed = false;
+  const intro = document.querySelector('.tile--hello');
+  function checkArm() {
+    if (dropArmed) return;
+    const r = intro ? intro.getBoundingClientRect() : null;
+    if (r ? r.bottom < window.innerHeight * 0.45 : window.scrollY > window.innerHeight * 0.6) {
+      dropArmed = true;
+      window.removeEventListener('scroll', checkArm);
+    }
+  }
+  window.addEventListener('scroll', checkArm, { passive: true });
 
   // grabbing: the layer lets clicks through, so listen on the page and only take
   // the pointer when it lands on an object
@@ -558,6 +553,7 @@ function start() {
   resize();
   syncShelves();
   drop();
+  checkArm();
 
   // a toy falling through a soft bubble makes it glow for a moment
   let passTick = 0;
