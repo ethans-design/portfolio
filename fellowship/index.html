@@ -62,10 +62,10 @@
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
   .solved {
     grid-column: 1 / -1; border-radius: 14px; padding: 12px 10px; text-align: center; color: #10251c;
-    animation: pop .35s;
   }
   .solved b { display: block; font-weight: 900; text-transform: uppercase; font-size: 16px; }
   .solved span { font-size: 14px; font-weight: 800; text-transform: uppercase; }
+  .solved.new { animation: pop .35s; }
   @keyframes pop { from { transform: scale(.9); opacity: 0 } to { transform: scale(1); opacity: 1 } }
   .dots { display: inline-flex; gap: 6px; vertical-align: middle; }
   .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); display: inline-block; }
@@ -162,6 +162,7 @@ const EMOJI = ["🟨", "🟩", "🟦", "🟪"];
 const KEY = "whoOpensFirst:" + GROUPS.map(g => g.words.join()).join("|");
 const $ = id => document.getElementById(id);
 
+let shownSolved = 0;
 let player, remaining, selected, solved, mistakes, guesses, startAt, tick, done;
 
 function show(id) {
@@ -201,7 +202,7 @@ function start() {
   player = $("name").value.trim();
   if (!player) { toast("Type your name first"); $("name").focus(); return; }
   remaining = shuffle(GROUPS.flatMap(g => g.words));
-  selected = []; solved = []; mistakes = 0; guesses = []; done = false;
+  selected = []; solved = []; shownSolved = 0; mistakes = 0; guesses = []; done = false;
   $("who").innerHTML = "Playing: <b></b>"; $("who").querySelector("b").textContent = player;
   startAt = Date.now();
   clearInterval(tick); tick = setInterval(() => $("clock").textContent = fmt(Date.now() - startAt), 250);
@@ -212,14 +213,15 @@ function start() {
 function render() {
   const b = $("board"); b.innerHTML = "";
   b.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
-  solved.forEach(gi => {
+  solved.forEach((gi, i) => {
     const d = document.createElement("div");
-    d.className = "solved"; d.style.background = COLORS[gi];
+    d.className = "solved" + (i >= shownSolved ? " new" : ""); d.style.background = COLORS[gi];
     d.innerHTML = "<b></b><span></span>";
     d.querySelector("b").textContent = GROUPS[gi].name;
     d.querySelector("span").textContent = GROUPS[gi].words.join(", ");
     b.appendChild(d);
   });
+  shownSolved = solved.length;
   remaining.forEach(w => {
     const t = document.createElement("div");
     t.className = "tile" + (selected.includes(w) ? " sel" : "");
