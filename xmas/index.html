@@ -50,7 +50,7 @@
   .topbar b { color: var(--text); }
   #board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .tile {
-    aspect-ratio: 1.25 / 1; border-radius: 14px; background: var(--tile); color: var(--tile-text);
+    aspect-ratio: 1.8 / 1; border-radius: 14px; background: var(--tile); color: var(--tile-text);
     display: flex; align-items: center; justify-content: center; text-align: center;
     font-weight: 900; text-transform: uppercase; padding: 4px; user-select: none; cursor: pointer;
     font-size: clamp(11px, 3.4vw, 16px); line-height: 1.1; word-break: keep-all; overflow: hidden;
@@ -88,7 +88,7 @@
 <body>
 <header>
   <h1>Who Opens First?</h1>
-  <p>Find the four groups of four. Best score opens the first present.</p>
+  <p>Who's who? Find each person's words. Best score opens the first present.</p>
 </header>
 
 <main>
@@ -97,7 +97,7 @@
     <div class="panel">
       <h2>Your name</h2>
       <input type="text" id="name" maxlength="20" placeholder="Type your name" autocomplete="off">
-      <p class="muted">Tap four words that go together, then Submit. You get 4 mistakes. The timer starts when you hit Play.</p>
+      <p class="muted">Tap the 3 words that describe the same person, then Submit. You get 4 mistakes. The timer starts when you hit Play.</p>
       <p class="muted">Winner: most groups found, then fewest mistakes, then fastest time.</p>
       <div class="row"><button class="primary" id="play">Play</button></div>
     </div>
@@ -144,15 +144,16 @@
 <div id="toast"></div>
 
 <script>
-/* ===== The puzzle: four groups of four. Edit these. ===== */
+/* ===== The puzzle: one group per person. Edit these. ===== */
 const GROUPS = [
-  { name: "Reindeer",          words: ["DASHER", "COMET", "CUPID", "BLITZEN"] },
-  { name: "Things on a tree",  words: ["TINSEL", "STAR", "LIGHTS", "ORNAMENT"] },
-  { name: "Christmas drinks",  words: ["EGGNOG", "CIDER", "COCOA", "WASSAIL"] },
-  { name: "___ cookie",        words: ["SUGAR", "GINGER", "FORTUNE", "SNICKER"] },
+  { name: "Kobe",    words: ["BROWN", "HANDSOME", "FELLOWSHIP"] },
+  { name: "Scott",   words: ["NEAT", "NOT BROWN", "LEADER"] },
+  { name: "Suzanne", words: ["CARING", "HOLE", "GLASSES"] },
+  { name: "Izzy",    words: ["DANCING", "HEALTH", "POOH"] },
 ];
 /* ======================================================== */
 
+const SIZE = GROUPS[0].words.length;
 const COLORS = ["var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)"];
 const EMOJI = ["🟨", "🟩", "🟦", "🟪"];
 const KEY = "whoOpensFirst:" + GROUPS.map(g => g.words.join()).join("|");
@@ -207,6 +208,7 @@ function start() {
 
 function render() {
   const b = $("board"); b.innerHTML = "";
+  b.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
   solved.forEach(gi => {
     const d = document.createElement("div");
     d.className = "solved"; d.style.background = COLORS[gi];
@@ -222,7 +224,7 @@ function render() {
     t.onclick = () => {
       if (done) return;
       if (selected.includes(w)) selected = selected.filter(x => x !== w);
-      else if (selected.length < 4) selected.push(w);
+      else if (selected.length < SIZE) selected.push(w);
       render();
     };
     b.appendChild(t);
@@ -231,18 +233,18 @@ function render() {
     while (t.scrollWidth > t.clientWidth && fs > 8) { fs -= 0.5; t.style.fontSize = fs + "px"; }
   });
   $("dots").innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < mistakes ? "gone" : ""}"></i>`).join("");
-  $("submit").disabled = selected.length !== 4;
+  $("submit").disabled = selected.length !== SIZE;
 }
 
 function submit() {
-  if (selected.length !== 4) return;
+  if (selected.length !== SIZE) return;
   const key = [...selected].sort().join();
   if (guesses.some(g => [...g].sort().join() === key)) { toast("Already guessed!"); return; }
   guesses.push([...selected]);
   const counts = {};
   selected.forEach(w => { const g = groupOf(w); counts[g] = (counts[g] || 0) + 1; });
   const best = Math.max(...Object.values(counts));
-  if (best === 4) {
+  if (best === SIZE) {
     const gi = groupOf(selected[0]);
     solved.push(gi);
     remaining = remaining.filter(w => !selected.includes(w));
@@ -251,7 +253,7 @@ function submit() {
     if (solved.length === 4) finish(true);
   } else {
     mistakes++;
-    toast(best === 3 ? "One away..." : "Nope!");
+    toast(best === SIZE - 1 ? "One away..." : "Nope!");
     document.querySelectorAll(".tile.sel").forEach(t => { t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); });
     $("dots").innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < mistakes ? "gone" : ""}"></i>`).join("");
     if (mistakes >= 4) {
